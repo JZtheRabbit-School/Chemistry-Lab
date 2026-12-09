@@ -10,12 +10,12 @@ Open `index.html` in your browser. The demo uses HTML, CSS, and JavaScript with 
 
 - Browse equipment by category, choose sizes and variations, and add items to the Backpack. Matching items stack and persist in the browser.
 - Read the lab safety handout, collect and wear protective equipment, and try the eyewash and shower practice scenes.
-- Start **Making Water from Hydrogen and Oxygen**, collect the supplies, and complete the setup checklist. The current demo ends at the handoff to the experiment stage.
+- Start **Making Water from Hydrogen and Oxygen**, assemble the virtual table, and compare reactant amounts in the molecular model. Record predictions and observations, then complete cleanup and review your saved notebook.
 
 ## Project documents
 
 - [Journal](JOURNAL.md) records the design and implementation history.
 - [Equipment catalog](CATALOG.md) lists equipment, sizes, and variations.
 - [Equipment gallery](gallery.html) shows the illustration collection.
-- [Student worksheet](Making-Water-Student-Worksheet.md) accompanies the planned water simulation.
+- [Student worksheet](Making-Water-Student-Worksheet.md) accompanies the water simulation.
 - [Project instructions](AGENTS.md) describe how to work on the repository.

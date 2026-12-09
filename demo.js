@@ -39,6 +39,7 @@ const get = id => document.getElementById(id);
 const slots = get("slots");
 const wearableIds = new Set(["splash-goggles", "protective-gloves", "earplugs", "lab-apron"]);
 const worn = new Set();
+let tableEquipment = null;
 let inventory = readInventory();
 let category = null;
 let item = null;
@@ -55,6 +56,7 @@ function readInventory() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
     const stacks = Array.isArray(saved) ? saved : saved?.inventory;
+    tableEquipment = saved?.tableEquipment ?? null;
     if (Array.isArray(saved?.worn)) {
       saved.worn.filter(id => wearableIds.has(id)).forEach(id => worn.add(id));
     }
@@ -76,7 +78,7 @@ function announce(message) {
 
 function commit(message) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ inventory, worn: [...worn] }));
+    localStorage.setItem(storageKey, JSON.stringify({ inventory, worn: [...worn], tableEquipment }));
     announce(message);
   } catch {
     announce(message + " Browser storage is unavailable.");
@@ -233,18 +235,23 @@ function renderInventory() {
       dragging = key;
       event.dataTransfer.setData("text/plain", key);
       event.dataTransfer.effectAllowed = "move";
+      if (typeof highlightTableSpots === "function") highlightTableSpots(key);
     });
     slot.addEventListener("dragend", () => {
       dragging = null;
+      if (typeof highlightTableSpots === "function") highlightTableSpots(returning);
       document.querySelectorAll(".return-target").forEach(card => card.classList.remove("return-target"));
     });
     slot.addEventListener("click", () => {
       returning = returning === key ? null : key;
+      if (typeof highlightTableSpots === "function") highlightTableSpots(returning);
       slot.setAttribute("aria-pressed", String(returning === key));
       for (const other of slots.querySelectorAll("button")) {
         if (other !== slot) other.setAttribute("aria-pressed", "false");
       }
-      announce(returning ? "Select its matching equipment card to return one item." : "");
+      announce(returning ? (get("activity").classList.contains("table-workspace") && !get("activity").hidden
+        ? "Select a matching placement spot on the table."
+        : "Select its matching equipment card to return one item.") : "");
     });
     slots.append(slot);
   }

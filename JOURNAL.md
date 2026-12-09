@@ -109,6 +109,55 @@ This journal records the project from initial idea through rehearsal. Use dated 
 - Experiments shows the active activity and its stage, including after refresh. Students can resume it or confirm that they want to end it. Other activities stay locked while one is active.
 - Added an in-app Safety handout adapted from the supplied Science Notes and Carolina Biological Supply Company agreements.
 
+## 2026-12-09 — Virtual water experiment and cleanup
+
+- Added a table workspace with a fictional reaction chamber, sink, and placement controls. The tap unlocks after the virtual cooling loop is complete.
+- Added an independent instructions panel and notebook, two trial presets, custom starting amounts, saved predictions and observations, and optional molecular replay.
+- Added a first-trial safety warning for each experiment run and a cleanup sequence with a drying rack. Completed runs and their notebooks are available in Experiments.
+
+## 2026-12-09 — Table artwork cutouts and placement dependencies
+
+- Prepared separate table cutouts for the stand, stand with clamp, stand with clamp and Liebig condenser, both tubes, faucet connector, beaker, and both cartridges.
+- Place the clamp only after the stand. Place the Liebig condenser only after the clamp.
+- The dark-blue tube can start at either available end. Its faucet end requires the faucet connector, and its condenser end requires the condenser. When both ends are available, either placement order works.
+- The light-blue tube requires the condenser. The tap remains locked until the cooling loop is completely connected.
+
+## 2026-12-09 — Stand and cartridge artwork revisions
+
+- Prepared a thinner rod across the three stand configurations and used the supplied clamp silhouette.
+- Added dry and cooling-water condenser artwork for the faucet-off and faucet-on states.
+- Prepared inward-facing artwork for both cartridges on either side of the fictional chamber.
+
+## 2026-12-09 — Faucet and cooling visual states
+
+- Previewed pale-blue glass and tubing when empty, with stronger blue in the cooling jacket only when the faucet is on and both hoses are connected.
+- Previewed an upright lever when off and an angled lever when on. With no inlet hose, water falls into the sink from the bare faucet or its installed connector.
+
+## 2026-12-09 — Interactive table artwork and notebook
+
+- Integrated the starting and assembled artwork, intermediate cutout layers, and faucet states. Both filled hoses and the condenser jacket share the same light blue.
+- Added Backpack drag-and-drop targets with placement prerequisites and support for either cartridge orientation.
+- Added independent instruction and notebook overlays. Predictions and Observations are separate tables with two preset trials and editable custom rows.
+
+## 2026-12-09 — Backpack and table equipment
+
+- Placing equipment moves one unit from the Backpack onto the table. Clearing the table, returning supplies during cleanup, or ending the experiment puts the same items back.
+- Existing table layouts migrate from display-only placements to equipment held on the table.
+
+## 2026-12-09 — Table artwork alignment
+
+- Aligned the four cartridge cutouts by their nozzle centers and a shared countertop baseline so either cartridge sits flush with either chamber socket.
+
+## 2026-12-09 — Table shortcuts and procedure
+
+- Moved Notebook beside the original Instructions shortcut and organized the Experiment instructions under assembly, cooling, and trial headings.
+- Widened the table view and kept the left cartridge within the artwork frame.
+
+## 2026-12-09 — Separate table windows
+
+- Open Instructions and Notebook as independent windows above the table, each with its own close control and scrolling area.
+- Keep shortcut colors consistent and identify Notebook with a book icon.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.

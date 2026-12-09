@@ -100,7 +100,8 @@ legend { font-weight: 700; margin-bottom: 8px; }
 #lab.goggles-worn .goggle-view { display: block; }
 #lab-controls { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 #lab-controls button { pointer-events: auto; }
-#instructions-shortcut { position: absolute; top: 8px; left: 8px; }
+#lab-shortcuts { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; gap: 8px; }
+#notebook-shortcut { margin-left: auto; }
 #wear-controls { position: absolute; right: 8px; bottom: 10px; display: grid; gap: 6px; }
 #lab-controls button, .activity-action { border: 1px solid #97adc0; border-radius: 7px; padding: 6px 10px; background: #f4f8fc; font-weight: 650; }
 #wear-controls button { display: grid; place-items: center; width: 36px; height: 36px; padding: 6px; border: 1px solid currentColor; border-radius: 50%; color: #235f89; background: #f4f8fc; }

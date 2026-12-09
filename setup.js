@@ -66,15 +66,19 @@ function setActiveExperiment(id, nextPhase) {
 function openExperiment(entry) {
   if (activeExperiment && activeExperiment.id !== entry.id) return;
   const firstOpen = !activeExperiment;
-  if (firstOpen) setActiveExperiment(entry.id, "Setup");
+  if (firstOpen) {
+    resetTableRun();
+    setActiveExperiment(entry.id, "Setup");
+  }
   showActivity(firstOpen ? "full" : "instructions");
 }
 
 const requirements = [
   ...gasIds.map(id => ({ id, label: byId.get(id).name })),
-  { id: "matches", label: "Matches" },
   { id: "beaker", sizes: ["50 mL", "100 mL"], label: "Small beaker (50 or 100 mL)" },
   { id: "condenser", variation: "Liebig", label: "Liebig condenser" },
+  { id: "ring-stand", label: "Ring stand" },
+  { id: "utility-clamp", label: "Utility clamp" },
   { id: "tubing", variation: "Flexible tubing", quantity: 2, label: "Flexible tubing" },
   { id: "connectors", variation: "Straight connector", label: "Straight connector" },
   ...safetyIds.map(id => ({ id, label: byId.get(id).name })),
@@ -92,7 +96,7 @@ function quantityInBackpack(requirement) {
 
 function remainingQuantity(requirement) {
   if (requirement.wear) return worn.has(requirement.id) ? 0 : 1;
-  const collected = quantityInBackpack(requirement) + Number(worn.has(requirement.id));
+  const collected = quantityInBackpack(requirement) + quantityOnTable(requirement) + Number(worn.has(requirement.id));
   return Math.max(0, (requirement.quantity ?? 1) - collected);
 }
 
@@ -213,9 +217,16 @@ function experimentPicker() {
     const virtual = entry.setting === "virtual";
     card.append(element("span", "", entry.name),
       element("span", virtual ? "activity-tag" : "activity-tag real-lab", virtual ? "Virtual only" : "Real-lab activity"));
+    if (isExperimentCompleted(entry.id)) {
+      card.append(element("span", "activity-tag real-lab", "Completed"));
+      if (!activeExperiment) card.append(element("span", "", "Start again"));
+    }
     card.disabled = Boolean(activeExperiment && activeExperiment.id !== entry.id);
     card.onclick = () => openExperiment(entry);
     fragment.append(card);
+    if (isExperimentCompleted(entry.id)) {
+      fragment.append(action("Review completed notebook", () => showActivity("completed-notebook")));
+    }
   }
   if (!matches.length) fragment.append(element("p", "", "No experiments match this filter."));
   return fragment;
@@ -226,6 +237,7 @@ function endExperimentScreen() {
   const controls = element("div", "active-experiment-controls");
   controls.append(action("Keep experiment", () => showActivity("experiments")),
     action("End experiment", () => {
+      resetTableRun();
       setActiveExperiment(null);
       showActivity("experiments");
     }, true));
@@ -249,10 +261,10 @@ function instructionSheet(full) {
     fragment.append(sectionWithHeading("Setup", setup), sectionWithHeading("Collect the gas cartridges", supplyCards(gasIds)));
   }
   if (full || phase === "Experiment") {
-    fragment.append(sectionWithHeading("Experiment", element("p", "", "Assemble the virtual apparatus at the table. Explore doses from 0.01 to 0.10 mol for each gas in 0.01 mol steps. Compare results to find a pattern.")));
+    fragment.append(tableInstructions("Experiment"));
   }
-  if (full) {
-    fragment.append(sectionWithHeading("Cleanup", element("p", "", "After recording your results, follow the Cleanup instructions to reset the virtual table and return your equipment.")));
+  if (full || phase === "Cleanup") {
+    fragment.append(tableInstructions("Cleanup"));
   }
   fragment.append(action("Put away instructions", closeActivity, true));
   return fragment;
@@ -274,9 +286,7 @@ function tableStatus() {
     }
     setActiveExperiment(activeExperiment.id, "Experiment");
   }
-  fragment.append(sectionWithHeading("Experiment stage", element("p", "", "Setup is complete. Assembling the apparatus at the table is the next step.")),
-    action("Open Experiment instructions", () => showActivity("instructions"), true));
-  return fragment;
+  return renderExperimentTable();
 }
 
 function safetyScreen() {
@@ -439,14 +449,16 @@ function renderActivity(navigate) {
   const titles = {
     experiments: "Experiments", full: activeExperiment && experiments.find(entry => entry.id === activeExperiment.id).name,
     instructions: phase + " instructions", safety: "Safety", table: "Table",
-    fixture: fixtures[fixtureId]?.[0], "safety-handout": "Lab safety handout", "end-experiment": "End experiment?"
+    fixture: fixtures[fixtureId]?.[0], "safety-handout": "Lab safety handout", "end-experiment": "End experiment?",
+    "completed-notebook": "Completed experiment notebook"
   };
   get("activity-title").textContent = titles[activityView];
   get("activity-back").hidden = !get("equipment").hidden ||
-    !["full", "instructions", "safety-handout", "end-experiment"].includes(activityView);
+    !["full", "instructions", "safety-handout", "end-experiment", "completed-notebook"].includes(activityView);
   const scroll = navigate ? 0 : activityContent.scrollTop;
   let content;
   if (activityView === "experiments") content = experimentPicker();
+  else if (activityView === "completed-notebook") content = archivedNotebook();
   else if (activityView === "end-experiment") content = endExperimentScreen();
   else if (activityView === "safety") content = safetyScreen();
   else if (activityView === "safety-handout") content = safetyHandoutScreen();
@@ -454,6 +466,17 @@ function renderActivity(navigate) {
   else if (activityView === "table") content = tableStatus();
   else content = instructionSheet(activityView === "full");
   activityContent.replaceChildren(content);
+  activity.classList.toggle("table-workspace", activityView === "table" && phase !== "Setup" && Boolean(phase));
+  const tableOpen = activity.classList.contains("table-workspace");
+  renderTableWindows(tableOpen);
+  get("lab-controls").inert = !tableOpen;
+  get("wear-controls").inert = tableOpen;
+  get("notebook-shortcut").hidden = !tableOpen;
+  for (const key of ["instructions", "notebook"]) {
+    const shortcut = get(key + "-shortcut");
+    if (tableOpen) shortcut.setAttribute("aria-expanded", String(tablePanels[key]));
+    else shortcut.removeAttribute("aria-expanded");
+  }
   activityContent.scrollTop = scroll;
   if (navigate) get("activity-title").focus();
 }
@@ -471,19 +494,34 @@ function showActivity(view, opener) {
 
 function closeActivity() {
   activity.hidden = true;
+  renderTableWindows(false);
   scene.inert = !get("equipment").hidden;
   get("equipment").inert = false;
   get("lab-controls").inert = false;
+  get("wear-controls").inert = false;
+  get("notebook-shortcut").hidden = true;
+  get("instructions-shortcut").removeAttribute("aria-expanded");
   activityOpener?.focus();
 }
 
-for (const [id, view] of [["open-experiments", "experiments"], ["open-safety", "safety"], ["open-table", "table"], ["instructions-shortcut", "instructions"]]) {
+for (const [id, view] of [["open-experiments", "experiments"], ["open-safety", "safety"], ["open-table", "table"]]) {
   get(id).onclick = event => showActivity(view, event.currentTarget);
+}
+for (const key of ["instructions", "notebook"]) {
+  get(key + "-shortcut").onclick = event => {
+    if (!activity.hidden && activity.classList.contains("table-workspace")) {
+      tablePanels[key] = !tablePanels[key];
+      renderActivity(false);
+      event.currentTarget.focus();
+    } else if (key === "instructions") showActivity("instructions", event.currentTarget);
+  };
 }
 get("activity-back").onclick = () => showActivity(activityView === "safety-handout" ? "safety" : "experiments");
 get("activity-close").onclick = closeActivity;
 document.addEventListener("keydown", event => {
+  if (!get("reaction-warning").hidden) return;
   if (event.key === "Escape" && !activity.hidden) closeActivity();
 });
+restoreTableEquipment();
 refreshWearControls();
 get("instructions-shortcut").hidden = !activeExperiment;
