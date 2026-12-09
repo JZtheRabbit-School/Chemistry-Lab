@@ -1,0 +1,467 @@
+[
+  {
+    "name": "Beaker",
+    "description": "Straight-sided vessel with a flat base and pouring spout for holding, mixing, and heating liquids.",
+    "sizes": [
+      "50 mL",
+      "100 mL",
+      "250 mL",
+      "500 mL",
+      "1000 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Low-form",
+      "Tall-form"
+    ]
+  },
+  {
+    "name": "Erlenmeyer flask",
+    "description": "Flat-bottomed conical flask with a narrow neck that helps limit splashing when swirling.",
+    "sizes": [
+      "50 mL",
+      "125 mL",
+      "250 mL",
+      "500 mL",
+      "1000 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Standard Erlenmeyer Flask",
+      "Fernbach Flask",
+      "Filtering Flask",
+      "Baffled Erlenmeyer Flask",
+      "Wide Neck Erlenmeyer Flask"
+    ]
+  },
+  {
+    "name": "Boiling Flask",
+    "description": "Round-bodied flask for heating liquids. Base shapes, neck configurations, and sidearms vary by design.",
+    "sizes": [
+      "100 mL",
+      "250 mL",
+      "500 mL",
+      "1000 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Round-Bottom Boiling Flask",
+      "Florence Flask (Flat-Bottom Boiling Flask)",
+      "Distillation Flask",
+      "Claisen Flask",
+      "2-Neck",
+      "3-Neck",
+      "4-Neck"
+    ]
+  },
+  {
+    "name": "Test tube",
+    "description": "Standard open laboratory tube with a rounded bottom for holding or mixing small samples.",
+    "sizes": [
+      "13 × 100 mm; 16 × 150 mm; 18 × 150 mm"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": []
+  },
+  {
+    "name": "Volumetric flask",
+    "description": "Flask with a narrow, marked neck for preparing a solution to one fixed volume.",
+    "sizes": [
+      "25 mL",
+      "50 mL",
+      "100 mL",
+      "250 mL",
+      "500 mL",
+      "1000 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": []
+  },
+  {
+    "name": "Watch glass",
+    "description": "Shallow concave glass disk for holding small samples, covering beakers, or evaporating small amounts of liquid.",
+    "sizes": [
+      "50 mm",
+      "75 mm",
+      "100 mm"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": []
+  },
+  {
+    "name": "Glass stirring rod",
+    "description": "Solid glass rod with smooth ends for stirring liquids or guiding a pour.",
+    "sizes": [
+      "150 mm",
+      "200 mm",
+      "250 mm"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": []
+  },
+  {
+    "name": "Dropper",
+    "description": "Graduated glass or plastic tube with a squeeze bulb for dispensing drops or transferring approximate liquid volumes.",
+    "sizes": [
+      "1 mL",
+      "3 mL",
+      "5 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Glass Dropper",
+      "Plastic Dropper"
+    ]
+  },
+  {
+    "name": "Funnel",
+    "description": "Cone with a narrow stem for directing liquids into a container or supporting filter paper.",
+    "sizes": [
+      "50 mm",
+      "75 mm",
+      "100 mm"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Short stem",
+      "Long stem"
+    ]
+  },
+  {
+    "name": "Wash bottle",
+    "description": "Squeezable bottle with a bent nozzle for directing a stream of rinse liquid.",
+    "sizes": [
+      "250 mL",
+      "500 mL",
+      "1000 mL"
+    ],
+    "category": "Glassware & Transfer",
+    "variations": []
+  },
+  {
+    "name": "Lab spatula",
+    "description": "Small hand tool for lifting, scraping, or transferring solids. Its working end can be a flat blade, a scoop, a rounded or tapered tip, or a long scoopula trough.",
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Flat Blade",
+      "Scoop",
+      "Round",
+      "Tapered",
+      "Scoopula"
+    ]
+  },
+  {
+    "name": "Tubing",
+    "description": "Carries gas or liquid between parts of a lab setup.",
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Straight glass delivery tube",
+      "90° bent glass delivery tube",
+      "Offset glass delivery tube",
+      "Flexible tubing"
+    ]
+  },
+  {
+    "name": "Connectors",
+    "description": "Fittings that join, branch, or control flow through tubing.",
+    "category": "Glassware & Transfer",
+    "variations": [
+      "Straight connector",
+      "Elbow connector",
+      "Y-connector",
+      "T-connector",
+      "Reducing connector",
+      "Inline stopcock"
+    ]
+  },
+  {
+    "name": "Graduated cylinder",
+    "description": "Tall, narrow vessel with a stable base and a marked scale for measuring liquid volume.",
+    "sizes": [
+      "10 mL",
+      "25 mL",
+      "50 mL",
+      "100 mL",
+      "250 mL",
+      "500 mL"
+    ],
+    "category": "Measuring & Testing",
+    "variations": []
+  },
+  {
+    "name": "Digital balance",
+    "description": "Electronic instrument with a weighing platform and display for measuring mass.",
+    "category": "Measuring & Testing",
+    "variations": [
+      "Top-loading balance",
+      "Analytical balance"
+    ]
+  },
+  {
+    "name": "Weighing boat",
+    "description": "Shallow plastic tray that holds a sample on a balance and helps transfer it afterward.",
+    "category": "Measuring & Testing",
+    "variations": []
+  },
+  {
+    "name": "Thermometer",
+    "description": "Instrument for measuring temperature. Liquid-in-glass models use a marked scale, digital probes use a sensor and readout, and infrared models measure surface temperature without contact.",
+    "category": "Measuring & Testing",
+    "variations": [
+      "Liquid-in-Glass",
+      "Digital Probe",
+      "Infrared"
+    ]
+  },
+  {
+    "name": "Pipette",
+    "description": "Calibrated liquid-transfer tube. A volumetric pipette delivers one fixed volume, while a graduated pipette has a scale for transferring different volumes.",
+    "sizes": [
+      "1 mL",
+      "5 mL",
+      "10 mL",
+      "25 mL"
+    ],
+    "category": "Measuring & Testing",
+    "variations": [
+      "Volumetric",
+      "Graduated"
+    ]
+  },
+  {
+    "name": "Burette",
+    "description": "Long graduated tube with a stopcock near its tip for dispensing a measured volume, often during titration.",
+    "sizes": [
+      "10 mL",
+      "25 mL",
+      "50 mL"
+    ],
+    "category": "Measuring & Testing",
+    "variations": []
+  },
+  {
+    "name": "pH paper",
+    "description": "Paper that changes color on contact with a sample and is read against a chart to estimate pH.",
+    "category": "Measuring & Testing",
+    "variations": []
+  },
+  {
+    "name": "Indicator solution",
+    "description": "Liquid reagent that changes color over a characteristic pH range.",
+    "category": "Measuring & Testing",
+    "variations": [
+      "Methyl Orange",
+      "Methyl Red",
+      "Bromothymol Blue",
+      "Phenol Red",
+      "Phenolphthalein",
+      "Universal Indicator",
+      "Red Cabbage Juice"
+    ]
+  },
+  {
+    "name": "Matches",
+    "description": "Short wooden sticks with coated tips, used to light a lab burner or alcohol lamp.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Wooden splint",
+    "description": "Thin strip of wood used as a burning or glowing splint in gas tests.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Alcohol lamp",
+    "description": "Small fuel reservoir with a wick that provides a flame and a cap that covers the wick.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Hot plate",
+    "description": "Electric benchtop heater with a flat surface for warming suitable vessels.",
+    "category": "Heating & Handling",
+    "variations": [
+      "Heating only",
+      "Heating with magnetic stirring"
+    ]
+  },
+  {
+    "name": "Bunsen burner",
+    "description": "Gas burner with an adjustable air inlet that changes the character of its flame.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Crucible with lid",
+    "description": "Small porcelain cup with a fitted lid for heating solids at high temperatures.",
+    "sizes": [
+      "15 mL",
+      "30 mL",
+      "50 mL"
+    ],
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Evaporating dish",
+    "description": "Shallow porcelain dish, often with a pouring lip, used to evaporate solvent from a solution.",
+    "sizes": [
+      "35 mL",
+      "75 mL",
+      "150 mL"
+    ],
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Beaker tongs",
+    "description": "Tongs with broad curved jaws shaped to grip the sides of a beaker.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Crucible tongs",
+    "description": "Metal tongs with narrow tips for gripping a crucible or lifting its lid.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Test tube holder",
+    "description": "Handheld spring-wire clamp that grips a test tube while it is moved or held.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Tweezer",
+    "description": "Small hand tool with two opposing tips for picking up and positioning small objects or solid samples.",
+    "category": "Heating & Handling",
+    "variations": [
+      "Blunt",
+      "Point",
+      "Curved Blunt",
+      "Curved Point",
+      "Flat"
+    ]
+  },
+  {
+    "name": "Wire gauze",
+    "description": "Square metal mesh with a ceramic center that supports glassware on a ring and helps spread heat.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Clay triangle",
+    "description": "Triangular wire frame with ceramic sleeves that supports a crucible on an iron ring.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Tripod Stand",
+    "description": "Three-legged metal stand with an open circular top for supporting wire gauze or a clay triangle above a burner.",
+    "category": "Heating & Handling",
+    "variations": []
+  },
+  {
+    "name": "Test tube rack",
+    "description": "Stand with openings that keep several test tubes upright.",
+    "sizes": [
+      "6 positions",
+      "12 positions",
+      "24 positions"
+    ],
+    "category": "Setup, Separation & Cleanup",
+    "variations": []
+  },
+  {
+    "name": "Ring stand",
+    "description": "Heavy base with a vertical metal rod that supports rings and clamps for lab setups.",
+    "sizes": [
+      "45 cm",
+      "60 cm",
+      "75 cm"
+    ],
+    "category": "Setup, Separation & Cleanup",
+    "variations": [
+      "Rectangular base",
+      "Tripod base"
+    ]
+  },
+  {
+    "name": "Iron ring",
+    "description": "Metal ring that mounts on a stand to support a funnel, gauze, or clay triangle.",
+    "sizes": [
+      "50 mm",
+      "75 mm",
+      "100 mm"
+    ],
+    "category": "Setup, Separation & Cleanup",
+    "variations": []
+  },
+  {
+    "name": "Utility clamp",
+    "description": "Adjustable clamp with padded jaws that holds equipment on a ring stand.",
+    "category": "Setup, Separation & Cleanup",
+    "variations": [
+      "Two-prong",
+      "Three-prong"
+    ]
+  },
+  {
+    "name": "Burette clamp",
+    "description": "Stand-mounted clamp designed to hold one or two burettes upright.",
+    "category": "Setup, Separation & Cleanup",
+    "variations": [
+      "Single",
+      "Double"
+    ]
+  },
+  {
+    "name": "Rubber stopper",
+    "description": "Tapered rubber plug that fits a vessel opening. Bored versions have holes for tubing or a probe.",
+    "sizes": [
+      "Small",
+      "Medium",
+      "Large"
+    ],
+    "category": "Setup, Separation & Cleanup",
+    "variations": [
+      "Solid",
+      "One-hole",
+      "Two-hole"
+    ]
+  },
+  {
+    "name": "Filter paper",
+    "description": "Porous qualitative filter paper that holds back suspended solids as liquid passes through.",
+    "category": "Setup, Separation & Cleanup",
+    "variations": []
+  },
+  {
+    "name": "Condenser",
+    "description": "Jacketed glassware that removes heat from vapor so it condenses into liquid.",
+    "category": "Setup, Separation & Cleanup",
+    "variations": [
+      "Liebig",
+      "Allihn",
+      "Graham"
+    ]
+  },
+  {
+    "name": "Mortar and pestle",
+    "description": "Porcelain bowl and handheld grinding tool used together to crush or blend solids.",
+    "sizes": [
+      "60 mm",
+      "100 mm",
+      "150 mm"
+    ],
+    "category": "Setup, Separation & Cleanup",
+    "variations": []
+  },
+  {
+    "name": "Test tube brush",
+    "description": "Slender brush with bristles at one end for cleaning the inside of test tubes.",
+    "category": "Setup, Separation & Cleanup",
+    "variations": []
+  }
+]

@@ -1,0 +1,123 @@
+# Chemistry Lab Demo Journal
+
+This journal records the project from initial idea through rehearsal. Use dated entries to capture decisions, observations, and follow-up work. Earlier undated entries were reconstructed from the chat sequence and project file timestamps. A date range indicates uncertainty about the exact day.
+
+## 2026-12-03 — Project kickoff
+
+- Started planning a chemistry lab demo and created this journal.
+- Open decisions include the chemistry concept, intended audience, and demo format.
+- Next step is to define what the audience should learn or observe.
+
+## 2026-12-03 — First-page layout
+
+- The first page has four sections: Equipment, Safety Procedures, Experiment Area (the lab table), and Experiment Choices.
+- Equipment is the first section to develop. Start with an inventory of common high school chemistry lab equipment. The final selection is open.
+
+## 2026-12-03 — Equipment illustration review
+
+- Created a first-pass visual inventory covering glassware, measuring tools, transfer and heating tools, supports, testing and titration tools, and safety equipment.
+- Used simplified textbook illustrations that preserve each item's recognizable shape. Generated the illustrations with the built-in image tool and exported individual PNGs to the equipment folder.
+- The illustrations are for inventory review. The equipment selection is open for additions.
+
+## 2026-12-03 — Equipment illustration revisions
+
+- Preserve the proportions of real equipment. Use portrait or landscape artwork to suit the object, particularly for graduated cylinders and burettes.
+- Use the supplied reference photos for the continuous metal trough of the scoopula, the spring-wire test tube holder, and the wired temperature probe paired with a digital readout.
+- Distinguish the disposable plastic transfer dropper from a glass Pasteur pipette. Keep both representations available for review.
+- Add a straight-jacket Liebig condenser as the first condenser option for distillation.
+
+## 2026-12-03 — Condenser and pipette identification
+
+- The condenser reference shows a Graham-style coil inside a water jacket. The existing straight-tube drawing represents a Liebig condenser.
+- The measuring pipette reference shows single-mark volumetric pipettes in 1 mL, 5 mL, and 10 mL sizes. Use “Volumetric pipette” for this equipment.
+- Use “Glass dropper” for the simple bulb-and-glass-tip tool that dispenses liquid drop by drop.
+
+## 2026-12-03 — Ring stand and equipment previews
+
+- Redrew the ring stand with a slender upright rod about four times the visible base width.
+- Exported four [review sheets](previews/) showing 45 current illustrations at their original aspect ratios.
+
+## 2026-12-05 — Stand angle and equipment proportions
+
+- Matched the ring stand to the supplied three-quarter reference, with the base extending forward and the upright mounted near the back.
+- Redrew the 10 mL volumetric pipette and filler, floor-mounted safety shower, and portable extinguisher in portrait format.
+- Updated the 45-image review sheets with the four new versions.
+
+## 2026-12-05 — Four equipment categories
+
+- Added original illustrations of an unlit alcohol lamp with its cap, a flat-bottom Florence flask, solid and bored rubber stoppers, and a test tube brush.
+- Grouped 43 illustrations in the [current equipment gallery](gallery.html): Glassware & Transfer, Measuring & Testing, Heating & Handling, and Setup, Separation & Cleanup.
+- Excluded safety equipment from the current Equipment gallery.
+
+## 2026-12-05 — Equipment data catalog
+
+- Added 43 structured equipment records in [equipment.json](equipment.json) and a complete [readable catalog](CATALOG.md).
+- Records include name, description, category, variations, and optional sizes. Sizes are representative simulation choices.
+
+## 2026-12-05 — Equipment catalog consolidation
+
+- The project journal and new project files live in this folder.
+- Reduced the catalog to 40 records by merging droppers, spatulas, and thermometers, and adding Tweezer under Heating & Handling.
+- Updated equipment names, descriptions, and variants. The graduated dropper uses example capacities of 1 mL, 3 mL, and 5 mL. The review gallery still shows the earlier illustration inventory.
+
+## 2026-12-05 — Equipment variation artwork
+
+- Generated labeled review sheets for all 55 catalog variations with ImageGen. The drawings distinguish variant designs without repeating capacity options.
+- Corrected the four-neck flask and tripod stand in the [variation review sheets](variation-previews/) and saved both corrected drawings at full size.
+
+## 2026-12-05 — Reference-based illustration corrections
+
+- Matched the four-neck and Claisen flask silhouettes to the supplied references and used the same pale blue glass style as the other flasks.
+- Revised the plastic dropper proportions and moved the rectangular ring stand upright near one short end. Restored the original liquid-in-glass thermometer in the variation sheet.
+- Added the separate three-legged Tripod Stand to Heating & Handling with no variants. The equipment catalog now contains 41 records.
+
+## 2026-12-07 — Equipment demo
+
+- Built the local demo around the lower-camera lab cutaway. Equipment opens the four category views and item details for 41 entries and 55 variants.
+- The ten-slot backpack starts visible, expands horizontally, stacks matching selections, and saves in browser storage. Returning to a matching equipment card removes one item.
+- Run by opening [index.html](index.html) in a browser.
+
+## 2026-12-07 to 2026-12-08 — Default variation audit
+
+- Added the Standard Erlenmeyer Flask as the default using the original conical flask illustration. The equipment catalog now has 41 entries and 56 variations.
+- Reviewed the other variable equipment entries for missing standard forms.
+
+## 2026-12-08 — Heating supplies
+
+- Added Matches and Wooden splint to Heating & Handling, with matching textbook-style artwork and no size or variation options.
+- Tubing and connector options are under review for Glassware & Transfer.
+
+## 2026-12-08 — Tubing and connectors
+
+- Added Tubing and Connectors as separate Glassware & Transfer items with ten illustrated variations and no size choices.
+
+## 2026-12-09 — Experiment setup
+
+- Added the virtual-only water experiment, experiment filters, first-open instruction sheet, and a shortcut that follows the active stage.
+- Added collectible gas cartridges and safety gear. Goggles, gloves, and earplugs have wear toggles. Goggles fog the edges of the lab scene.
+- The Table checks for the gas cartridges, matches, a 50 or 100 mL beaker, a Liebig condenser, two flexible tubes, a straight connector, and the fire extinguisher. Students must also wear all three pieces of personal protective equipment.
+- Setup ends at the Experiment-stage handoff. Apparatus assembly, gas dosing, the reaction, and cleanup interactions are future work.
+
+## 2026-12-09 — Safety controls and emergency fixtures
+
+- Refined the goggles vignette, moved wearable controls to the side, and linked worn items to backpack quantities.
+- Added setup checkboxes that count remaining items, removed mouse-hover outlines from the lab hotspots, and added an optional apron.
+- Added eyewash and safety shower practice scenes with interactive controls, water, and a fade back to the lab.
+
+## 2026-12-09 — Experiment status and lab safety handout
+
+- Experiments shows the active activity and its stage, including after refresh. Students can resume it or confirm that they want to end it. Other activities stay locked while one is active.
+- Added an in-app Safety handout adapted from the supplied Science Notes and Carolina Biological Supply Company agreements.
+
+## Entry template
+
+Copy this section for each planning session, trial, or rehearsal.
+
+### YYYY-MM-DD — Session title
+
+- **Goal** —
+- **Work completed** —
+- **Observations and results** —
+- **Decisions and rationale** —
+- **Safety notes and open questions** —
+- **Next steps** —

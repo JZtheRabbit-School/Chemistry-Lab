@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chemistry Lab</title>
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="demo-catalog.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="setup.js"></script>
+</head>
+<body>
+  <main id="lab" aria-label="Chemistry lab">
+    <div class="scene">
+      <img class="room" src="lab-layout-square-cutaway-lower-camera.png" alt="Chemistry lab with Equipment, Experiment, Safety, and a single experiment table with a sink">
+      <button id="open-equipment" aria-label="Open Equipment"></button>
+      <button id="open-experiments" class="station" aria-label="Open Experiment"></button>
+      <button id="open-safety" class="station" aria-label="Open Safety"></button>
+      <button id="open-table" class="station" aria-label="Open Table"></button>
+      <div class="goggle-view" aria-hidden="true"></div>
+    </div>
+    <div id="lab-controls">
+      <button id="instructions-shortcut" hidden>▤ Instructions</button>
+      <div id="wear-controls" aria-label="Wearable safety equipment"></div>
+    </div>
+    <section id="equipment" aria-labelledby="screen-title" hidden>
+      <header>
+        <button id="back" aria-label="Back">←</button>
+        <h1 id="screen-title" tabindex="-1">Equipment</h1>
+        <button id="close" aria-label="Close Equipment">×</button>
+      </header>
+      <div id="content"></div>
+    </section>
+    <section id="activity" aria-labelledby="activity-title" hidden>
+      <header>
+        <button id="activity-back" aria-label="Back to experiments" hidden>←</button>
+        <h1 id="activity-title" tabindex="-1"></h1>
+        <button id="activity-close" aria-label="Close window">×</button>
+      </header>
+      <div id="activity-content"></div>
+    </section>
+    <section id="safety-practice" aria-label="Safety equipment practice" hidden></section>
+    <div id="safety-fade" aria-hidden="true" hidden></div>
+  </main>
+  <section class="backpack" aria-label="Backpack">
+    <h2>Backpack</h2>
+    <button id="previous-slots" aria-label="Scroll backpack left">‹</button>
+    <div id="slots" aria-label="Inventory slots"></div>
+    <button id="next-slots" aria-label="Scroll backpack right">›</button>
+    <p id="status" role="status"></p>
+  </section>
+</body>
+</html>
