@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Explosion Effect Preview</title>
+  <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="table.css">
+  <style>
+    body { display: grid; min-height: 100dvh; place-items: center; margin: 0; }
+    main { width: min(90vw, 34rem); padding: 2rem; text-align: center; }
+    #reaction-warning[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main id="activity">
+    <h1>Explosion Effect Preview</h1>
+    <p>Plays the explosion sound, blackout, and safety message.</p>
+    <div id="lab-controls">
+      <button id="play-effect" class="activity-action primary" type="button">Play explosion effect</button>
+    </div>
+  </main>
+  <div class="backpack" hidden></div>
+  <div id="reaction-warning" hidden></div>
+  <script src="table.js"></script>
+  <script>
+    const get = id => document.getElementById(id);
+    const activity = get("activity");
+    function element(tag, className = "", text = "") {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+    function action(label, handler) {
+      const button = element("button", "activity-action primary", label);
+      button.type = "button";
+      button.onclick = handler;
+      return button;
+    }
+    updateTable = () => get("play-effect").focus();
+    get("play-effect").onclick = showReactionWarning;
+  </script>
+</body>
+</html>

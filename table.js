@@ -18,7 +18,11 @@ const pieceRequirements = {
 const inletFromCondenser = "C 882,545 935,704 1118,704";
 const inletToFaucet = "C 1232,704 1411,638 1441,561";
 const presets = [[2, 1], [4, 1]];
-const warningText = "In a real lab, hydrogen and oxygen can react in a rapid burn called a deflagration. Pressure can rupture a vessel and send broken glass flying. Flames can cause severe burns, and the blast can damage hearing. This warning appears once per experiment run. Starting a new run shows it again.";
+const warningSegments = [
+  "The chamber shown here is hypothetical and exists only in this simulation. In a real lab, a hydrogen–oxygen mixture can burn extremely rapidly in a reaction called a deflagration. The sudden rise in pressure can rupture the vessel and send broken glass flying.",
+  "Flying glass might cause cuts and eye injuries, flames and hot gases might cause severe burns, and the blast might damage hearing.",
+  "This warning will only appear once per experiment run."
+];
 let tableRun = readTableData(tableRunKey, newTableRun());
 if (tableRun.pieces.h2 && !tableRun.pieces.left) tableRun.pieces.left = "hydrogen-cartridge";
 if (tableRun.pieces.o2 && !tableRun.pieces.right) tableRun.pieces.right = "oxygen-cartridge";
@@ -125,8 +129,10 @@ function tableInstructions(stage) {
       ["Click the faucet lever", "With both hoses connected, the condenser jacket turns light blue. Close the tap before moving any cooling parts."]
     ]],
     ["Run a trial", [
-      ["Notebook → Predictions", "Select a preset or add a custom trial and choose starting amounts. Record your prediction, then close both panels."],
-      ["Run molecular model", "View the collection or replay the molecules. Record the water formed and gases left over in Observations."],
+      ["Set gas inputs", "After assembling the table, click either cartridge. The left arrow decreases its amount by 0.01 mol and the right arrow increases it by 0.01 mol. Each gas can be set from 0.01 to 0.10 mol."],
+      ["Notebook → Predictions", "Select a preset to load its starting amounts. Turning a knob while a preset is selected creates a custom trial. Record your prediction, then close the panels."],
+      ["Start the virtual reaction", "With cooling water circulating, drag Matches from the Backpack onto the virtual chamber. The matchbox stays in your Backpack. The first successful trial of each experiment run shows the explosion and blackout warning."],
+      ["Review the results", "View the collection or replay the molecules. Record the water formed and gases left over in Observations."],
       ["Finish experiment", "Try more combinations or select Finish experiment to begin Cleanup."]
     ]]
   ];
@@ -214,6 +220,102 @@ function hoseLayer(route, flowing) {
   return layer;
 }
 
+const litMatchArt = new Image();
+litMatchArt.src = tableArt + "lit-match.png";
+
+function setLitMatchDragImage(transfer) {
+  if (!litMatchArt.naturalWidth) return;
+  const preview = element("canvas", "match-drag-image");
+  preview.width = 80;
+  preview.height = Math.round(preview.width * litMatchArt.naturalHeight / litMatchArt.naturalWidth);
+  const ink = preview.getContext("2d");
+  if (!ink) return;
+  ink.drawImage(litMatchArt, 0, 0, preview.width, preview.height);
+  document.body.append(preview);
+  // Put the pointer over the match head so it lines up with the chamber drop target.
+  transfer.setDragImage(preview, Math.round(preview.width * .14), Math.round(preview.height * .46));
+  requestAnimationFrame(() => preview.remove());
+}
+
+function ignitionBlocker() {
+  if (phase !== "Experiment" || tablePanels.instructions || tablePanels.notebook || tablePanels.cartridge)
+    return "Close the open panels before starting the virtual trial.";
+  if (tableRun.trials.length && !tableRun.warningSeen) return "View the safety warning to continue.";
+  if (!coolingReady() || !tableRun.tap) return "Turn on cooling water and complete the cooling loop first.";
+  if (!["left", "right", "beaker"].every(id => tableRun.pieces[id]) ||
+      !requirements.every(entry => remainingQuantity(entry) === 0))
+    return "Finish setting up the virtual table and collect the required supplies.";
+  if (currentTrialRow()?.trialIndex !== undefined) return "Select or create a new trial in the Notebook.";
+  return "";
+}
+
+function isMatchStack(key) {
+  return inventory.some(stack => stack.id === "matches" && keyOf(stack) === key);
+}
+
+function turnCartridge(index, step) {
+  const row = currentTrialRow();
+  const dose = row.inputs[index] + step;
+  if (dose < 1 || dose > 10) return;
+  if (row.preset || row.trialIndex !== undefined) {
+    const rows = trialRows();
+    tableRun.selectedRow = rows.length;
+    rows.push({inputs: [...row.inputs], prediction: "", observations: ""});
+  }
+  currentTrialRow().inputs[index] = dose;
+  updateTable(step < 0 ? "dose-decrease" : "dose-increase");
+}
+
+function cartridgeReadout(crop, display, dose, label) {
+  const readout = element("span", "cartridge-readout");
+  if (label) {
+    readout.setAttribute("role", "img");
+    readout.setAttribute("aria-label", label + " " + mol(dose));
+  } else {
+    readout.setAttribute("aria-hidden", "true");
+  }
+  const [x, y, right, bottom] = crop;
+  const [left, top, edge, base] = display;
+  readout.style.left = 100 * (left - x) / (right - x) + "%";
+  readout.style.top = 100 * (top - y) / (bottom - y) + "%";
+  readout.style.width = 100 * (edge - left) / (right - x) + "%";
+  readout.style.height = 100 * (base - top) / (bottom - y) + "%";
+
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 66 24");
+  svg.setAttribute("aria-hidden", "true");
+  const segments = [
+    "M3 1H11L13 3L11 5H3L1 3Z",
+    "M11 5L13 3L15 5V10L13 12L11 10Z",
+    "M11 14L13 12L15 14V19L13 21L11 19Z",
+    "M3 19H11L13 21L11 23H3L1 21Z",
+    "M0 14L2 12L4 14V19L2 21L0 19Z",
+    "M0 5L2 3L4 5V10L2 12L0 10Z",
+    "M4 10H11L13 12L11 14H4L2 12Z"
+  ];
+  const litSegments = ["012345", "12", "01643", "01236", "1256", "05623", "056234", "012", "0123456", "012356"];
+  const digits = (dose / 100).toFixed(2).replace(".", "");
+  for (const [index, digit] of [...digits].entries()) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", [...litSegments[Number(digit)]].map(segment => segments[segment]).join(" "));
+    path.setAttribute("transform", "translate(" + [1, 21, 38][index] + " 0)");
+    svg.append(path);
+  }
+  const point = document.createElementNS(ns, "circle");
+  point.setAttribute("cx", "18");
+  point.setAttribute("cy", "21");
+  point.setAttribute("r", "1.6");
+  const unit = document.createElementNS(ns, "text");
+  unit.setAttribute("x", "54");
+  unit.setAttribute("y", "21.5");
+  unit.setAttribute("font-size", "8");
+  unit.textContent = "mol";
+  svg.append(point, unit);
+  readout.append(svg);
+  return readout;
+}
+
 function tableScene() {
   const frame = element("div", "table-picture-frame");
   const bench = element("div", "workbench");
@@ -232,7 +334,7 @@ function tableScene() {
     bench.append(tableLayer("faucet-states/tap-on-sink.png", "table-backdrop table-lever-on"));
   }
 
-  function sprite(src, bounds, position, cls) {
+  function sprite(src, bounds, position, cls, parent = bench) {
     const holder = element("div", "table-sprite " + (cls || ""));
     const [width, height, x, y, right, bottom] = bounds;
     const [left, top, w, h] = position;
@@ -241,7 +343,8 @@ function tableScene() {
     pic.style.cssText = "width:" + (100 * width / (right-x)) + "%;height:" + (100 * height / (bottom-y)) +
       "%;left:" + (-100 * x / (right-x)) + "%;top:" + (-100 * y / (bottom-y)) + "%";
     holder.append(pic);
-    bench.append(holder);
+    parent.append(holder);
+    return holder;
   }
 
   if (!assembled) drawPartialEquipment();
@@ -297,6 +400,15 @@ function tableScene() {
     if (show("connector")) approvedLayer("M 1422 485 H 1459 L 1457 556 Q 1454 565 1441 566 Q 1427 566 1423 560 Z");
   }
 
+  // Crop and LCD bounds are measured in the original cartridge image.
+  const artwork = {
+    "hydrogen-left": [[-11, 380, 589, 912], [199, 760, 378, 833]],
+    "hydrogen-right": [[167, 251, 857, 863], [402, 711, 622, 797]],
+    "oxygen-left": [[144, 201, 964, 928], [440, 712, 690, 803]],
+    "oxygen-right": [[148, 201, 968, 928], [441, 712, 690, 803]]
+  };
+
+  const canSetDose = phase === "Experiment" && assembled && show("left") && show("right");
   for (const side of ["left", "right"]) {
     if (!show(side)) continue;
     const gas = pieces[side] === "hydrogen-cartridge" ? "hydrogen" : "oxygen";
@@ -310,7 +422,48 @@ function tableScene() {
     // The cutouts share a footprint, countertop baseline, and inward dock edge.
     const width = 7.75;
     const left = side === "left" ? 0.55 : 28.45;
-    sprite("cutouts-v2/" + name + ".png", cartridgeArt[name], [left, 44.3, width, 27.95]);
+    const src = "cutouts-v2/" + name + ".png";
+    const bounds = cartridgeArt[name];
+    const [crop, display] = artwork[name];
+    const dose = currentTrialRow().inputs[gas === "hydrogen" ? 0 : 1];
+    const docked = sprite(src, bounds, [left, 44.3, width, 27.95]);
+    docked.append(cartridgeReadout(bounds.slice(2), display, dose));
+    if (canSetDose && tablePanels.cartridge === side) showCartridgeControls(side, gas, src, crop, display, dose);
+  }
+
+  function showCartridgeControls(side, gas, src, crop, display, dose) {
+    const index = gas === "hydrogen" ? 0 : 1;
+    const label = index === 0 ? "Hydrogen (H₂)" : "Oxygen (O₂)";
+    const panel = element("section", "cartridge-controls");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-labelledby", "cartridge-title");
+    const title = element("h3", "", label);
+    title.id = "cartridge-title";
+    const close = workAction("×", "close-cartridge", () => {
+      tablePanels.cartridge = null;
+      updateTable("drop-" + side);
+    });
+    close.setAttribute("aria-label", "Close cartridge controls");
+    panel.onkeydown = event => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close.click();
+    };
+    const header = element("div", "cartridge-header");
+    header.append(title, close);
+    const knobs = element("div", "cartridge-knobs");
+    const preview = element("div", "cartridge-top");
+    const closeup = sprite(src, [1024, 1536, ...crop], [0, 0, 100, 100], "", preview);
+    closeup.append(cartridgeReadout(crop, display, dose, label + " input"));
+    const turn = (step, direction, arrow, limited) => {
+      const control = workAction(arrow, "dose-" + direction, () => turnCartridge(index, step));
+      control.setAttribute("aria-label", direction + " " + gas + " input");
+      control.setAttribute("aria-disabled", String(limited));
+      return control;
+    };
+    knobs.append(turn(-1, "decrease", "←", dose === 1), preview, turn(1, "increase", "→", dose === 10));
+    panel.append(header, knobs);
+    frame.append(panel);
   }
 
   if (flowing && !assembled) bench.append(element("div", "table-water-motion returning-water"));
@@ -321,10 +474,14 @@ function tableScene() {
   if (phase === "Experiment") for (const [target, label] of placementTargets) {
     if ((target === "clamp" && pieces.clamp) ||
         (target === "condenser" && (!pieces.clamp || pieces.condenser))) continue;
-    const spot = button("", "table-spot spot-" + target);
+    const cartridge = canSetDose && (target === "left" || target === "right");
+    const gas = pieces[target] === "hydrogen-cartridge" ? "hydrogen" : "oxygen";
+    const spotLabel = cartridge ? "Set " + gas + " input" : label;
+    const spot = button("", "table-spot spot-" + target + (cartridge ? " cartridge-spot" : ""));
     spot.id = "drop-" + target;
-    spot.title = label;
-    spot.setAttribute("aria-label", label);
+    spot.title = spotLabel;
+    spot.setAttribute("aria-label", spotLabel);
+    if (cartridge) spot.setAttribute("aria-haspopup", "dialog");
     function place(key) {
       const stack = inventory.find(item => keyOf(item) === key);
       const match = tablePlacement(target, stack);
@@ -348,13 +505,52 @@ function tableScene() {
       place(dragging);
     };
     spot.onclick = () => {
-      if (returning) place(returning);
+      if (cartridge) {
+        tablePanels.cartridge = target;
+        updateTable("close-cartridge");
+      } else if (returning) place(returning);
       else announce("Drag equipment from the Backpack, or select an item and then this spot.");
     };
     bench.append(spot);
   }
 
   const blocked = Boolean(pieces.inlet && pieces.connector && !coolingReady());
+  if (phase === "Experiment") {
+    const chamber = button("", "table-spot spot-chamber");
+    chamber.id = "ignite-chamber";
+    chamber.title = "Virtual chamber";
+    chamber.setAttribute("aria-label", "Virtual chamber");
+    chamber.ondragover = event => {
+      if (!isMatchStack(dragging)) return;
+      event.preventDefault();
+      const blocked = ignitionBlocker();
+      event.dataTransfer.dropEffect = blocked ? "none" : "move";
+      chamber.classList.toggle("return-target", !blocked);
+    };
+    chamber.ondragleave = () => chamber.classList.remove("return-target");
+    function ignite(key) {
+      if (!isMatchStack(key)) return;
+      const blocked = ignitionBlocker();
+      if (blocked) {
+        announce(blocked);
+        return;
+      }
+      returning = null;
+      dragging = null;
+      runModel();
+    }
+    chamber.ondrop = event => {
+      event.preventDefault();
+      chamber.classList.remove("return-target");
+      ignite(dragging);
+    };
+    chamber.onclick = () => {
+      if (isMatchStack(returning)) ignite(returning);
+      else announce("Drag Matches from the Backpack onto the virtual chamber.");
+    };
+    bench.append(chamber);
+  }
+
   const tap = workAction(tableRun.tap ? "Close tap" : "Open tap", "table-tap", () => {
     if (!tableRun.tap && blocked) {
       announce("Finish connecting the cooling loop before opening the tap.");
@@ -540,6 +736,10 @@ function archivedNotebook() {
   return content;
 }
 
+const reactionSound = new Audio(tableArt + "freesound_community-explosion-42132.mp3");
+reactionSound.preload = "auto";
+reactionSound.volume = 0.45;
+
 function showReactionWarning() {
   const warning = get("reaction-warning");
   warning.replaceChildren();
@@ -553,47 +753,44 @@ function showReactionWarning() {
   get("lab-controls").inert = true;
   backpack.inert = true;
   warning.focus();
-  const bang = element("div", "reaction-bang", "BANG!");
-  warning.append(bang);
-  warning.animate([{backgroundColor: "transparent"}, {backgroundColor: "#0a1019"}],
-    {duration: 2000, fill: "forwards"});
-  // A short synthesized cue avoids relying on an external audio asset.
-  try {
-    const audio = new AudioContext();
-    const burst = audio.createBuffer(1, audio.sampleRate * .22, audio.sampleRate);
-    const samples = burst.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
-    const source = audio.createBufferSource();
-    const volume = audio.createGain();
-    volume.gain.value = .18;
-    source.buffer = burst;
-    source.connect(volume).connect(audio.destination);
-    source.onended = () => audio.close();
-    source.start();
-  } catch {}
-  setTimeout(() => {
-    bang.remove();
-    const message = element("p", "", warningText);
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reducedMotion) {
-      const typed = element("span");
-      typed.setAttribute("aria-hidden", "true");
-      message.className = "screen-reader-text";
-      warning.append(message, typed);
-      let length = 0;
-      const typing = setInterval(() => {
-        length = Math.min(length + 2, warningText.length);
-        typed.textContent = warningText.slice(0, length);
-        if (length === warningText.length) {
-          clearInterval(typing);
-          addContinue();
-        }
-      }, 25);
-    } else {
-      warning.append(message);
-      addContinue();
+  reactionSound.currentTime = 0;
+  // Keep the visual warning available even if the browser blocks audio playback.
+  reactionSound.play().catch(() => {});
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const announcement = element("div", "screen-reader-text");
+  announcement.setAttribute("role", "status");
+  const message = element("p");
+  message.setAttribute("aria-hidden", "true");
+  warning.append(announcement, message);
+  setTimeout(() => showSegment(0), 3000);
+
+  function showSegment(index) {
+    const text = warningSegments[index];
+    message.textContent = "";
+    announcement.textContent = text;
+    if (reducedMotion) {
+      message.textContent = text;
+      finishSegment(index);
+      return;
     }
-  }, 2000);
+
+    let length = 0;
+    const typing = setInterval(() => {
+      message.textContent = text.slice(0, ++length);
+      if (length === text.length) {
+        clearInterval(typing);
+        finishSegment(index);
+      }
+    }, 25);
+  }
+
+  function finishSegment(index) {
+    setTimeout(() => {
+      if (index === warningSegments.length - 1) addContinue();
+      else showSegment(index + 1);
+    }, 3000);
+  }
 
   function addContinue() {
     const proceed = action("Continue to results", () => {
@@ -610,6 +807,7 @@ function showReactionWarning() {
 }
 
 function runModel() {
+  if (ignitionBlocker()) return;
   const row = currentTrialRow();
   if (!row || row.trialIndex !== undefined) return;
   const [h2, o2] = row.inputs;
@@ -725,8 +923,6 @@ function renderExperimentTable() {
   const workspace = element("div", "experiment-workspace");
   layout.append(workspace);
   workspace.append(element("h2", "", phase === "Cleanup" ? "Cleanup" : "Virtual experiment table"), tableScene());
-  const loopReady = coolingReady();
-  const allPlaced = loopReady && ["left", "right", "beaker"].every(id => tableRun.pieces[id]);
   const equipmentReady = requirements.every(entry => remainingQuantity(entry) === 0);
   workspace.inert = tablePanels.instructions || tablePanels.notebook;
   if (phase === "Experiment") {
@@ -736,6 +932,7 @@ function renderExperimentTable() {
       returnTableEquipment();
       tableRun.pieces = {};
       tableRun.tap = false;
+      tablePanels.cartridge = null;
       tableRun.resultView = "";
       updateTable("table-tap");
       announce("Table cleared. Placed equipment returned to the Backpack.");
@@ -753,10 +950,8 @@ function renderExperimentTable() {
     workspace.append(element("p", "", "Next trial · " + mol(next.inputs[0]) + " H₂ + " + mol(next.inputs[1]) + " O₂"));
   }
   const trials = element("div", "table-actions");
-  trials.append(workAction(waitingForWarning ? "View safety warning" : "Run molecular model", "run-model",
-    waitingForWarning ? showReactionWarning : runModel,
-    !waitingForWarning && (!allPlaced || !tableRun.tap || !equipmentReady || currentTrialRow().trialIndex !== undefined), true),
-  workAction("Finish experiment", "finish-experiment", () => {
+  if (waitingForWarning) trials.append(workAction("View safety warning", "run-model", showReactionWarning, false, true));
+  trials.append(workAction("Finish experiment", "finish-experiment", () => {
     setActiveExperiment(activeExperiment.id, "Cleanup");
     updateTable("table-tap");
   }, !latest || waitingForWarning));

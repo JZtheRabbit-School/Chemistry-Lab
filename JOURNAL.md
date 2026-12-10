@@ -193,6 +193,30 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Replaced the spliced stand rod with the original one-piece stand cutout for partial setups.
 
+## 2026-12-10 — Virtual cartridge knobs
+
+- Added close-up cartridge controls and instructions for setting gas amounts from the virtual table. The controls update the next trial and preserve the notebook presets.
+
+- Enlarged the cartridge close-up, aligned the arrows beside the knob, and placed the live dose inside the original display bezel.
+
+- Matched the docked and close-up dose values and fitted seven-segment digits inside both cartridge screens.
+
+## 2026-12-10 — Virtual match interaction
+
+- Added a lit match drag preview and chamber drop target. A valid drop requires the assembled table and circulating cooling water. The matchbox remains in the Backpack, and the first successful trial opens the existing explosion and blackout warning.
+
+- Replaced the drawn drag preview with the approved transparent lit-match illustration.
+
+- Replaced the synthesized explosion cue and on-screen bang text with the supplied MP3. The blackout and safety message still follow the first successful trial.
+
+- Updated the warning to three sequential screens with revised copy, letter-by-letter text, and five-second holds after the first two screens.
+
+- Shortened the blackout to one second and the first two warning holds to three seconds. Updated the final warning line.
+
+- Replaced the blackout fade with an instant black screen and a three-second pause before the first warning segment.
+
+- Added a three-second pause after the final warning segment before showing Continue to results.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.

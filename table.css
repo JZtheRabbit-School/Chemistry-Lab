@@ -137,11 +137,78 @@
 #reaction-warning {
   position: fixed; z-index: 30; inset: 0; display: flex; flex-direction: column;
   justify-content: center; align-items: center; gap: 16px; padding: 24px;
-  color: white; text-align: center; font-size: clamp(1.1rem, 3vw, 1.6rem);
+  background: #000; color: white; text-align: center; font-size: clamp(1.1rem, 3vw, 1.6rem);
 }
 #reaction-warning > span, #reaction-warning > p { max-width: 38ch; }
-.reaction-bang { font-size: clamp(2.5rem, 12vw, 7rem); font-weight: 900; text-shadow: 0 2px 12px #07101d; }
 .screen-reader-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .table-water-motion, .collection-drip, .molecule, .molecule-group:last-child { animation: none !important; }
 }
+
+.table-picture-frame { position: relative; }
+.cartridge-spot { cursor: pointer; }
+.cartridge-controls {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(20rem, calc(100% - 16px));
+  padding: 8px 12px 12px;
+  border: 1px solid #a5b5c6;
+  border-radius: 12px;
+  background: #f3f6f9;
+  box-shadow: 0 8px 22px #1c2c4440;
+}
+.cartridge-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #bccbd7;
+}
+.cartridge-controls h3 { margin: 0; font-size: 1.05rem; white-space: nowrap; }
+.cartridge-header button {
+  flex: none;
+  padding: 2px 7px;
+  border: 0;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.cartridge-knobs { position: relative; margin-top: 10px; }
+.cartridge-top {
+  position: relative;
+  width: min(100%, 12rem);
+  aspect-ratio: 1.13;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.cartridge-knobs button {
+  position: absolute;
+  z-index: 1;
+  top: 14%;
+  transform: translate(-50%, -50%);
+}
+#dose-decrease { left: calc(50% - min(24%, 3.25rem)); }
+#dose-increase { left: calc(50% + min(24%, 3.25rem)); }
+.cartridge-knobs button[aria-disabled="true"] { opacity: .48; }
+.cartridge-readout {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 15% / 35%;
+  background: linear-gradient(#aeb29b, #d3d7bd 42%, #b9bea6);
+  box-shadow: inset 0 1px 3px #282d25aa;
+  color: #151912;
+  overflow: hidden;
+}
+
+.cartridge-readout svg { display: block; width: 91%; height: 82%; fill: currentColor; }
+
+.spot-chamber { inset: 38% 74% 27% 10%; }
+.spot-chamber:hover { border-color: transparent; background: transparent; }
+.spot-chamber.return-target { border-color: #27739b; background: #a4dbf34d; }
+.match-drag-image { position: fixed; top: 0; left: 0; z-index: 20; pointer-events: none; }

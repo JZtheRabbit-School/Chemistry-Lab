@@ -235,6 +235,10 @@ function renderInventory() {
       dragging = key;
       event.dataTransfer.setData("text/plain", key);
       event.dataTransfer.effectAllowed = "move";
+      if (stack.id === "matches" && !get("activity").hidden &&
+          get("activity").classList.contains("table-workspace") && phase === "Experiment") {
+        setLitMatchDragImage(event.dataTransfer);
+      }
       if (typeof highlightTableSpots === "function") highlightTableSpots(key);
     });
     slot.addEventListener("dragend", () => {
