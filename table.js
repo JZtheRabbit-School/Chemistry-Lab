@@ -15,6 +15,8 @@ const pieceRequirements = {
   stand: "ring-stand", clamp: "utility-clamp", condenser: "condenser",
   connector: "connectors", inlet: "tubing", outlet: "tubing", beaker: "beaker"
 };
+const inletFromCondenser = "C 882,545 935,704 1118,704";
+const inletToFaucet = "C 1232,704 1411,638 1441,561";
 const presets = [[2, 1], [4, 1]];
 const warningText = "In a real lab, hydrogen and oxygen can react in a rapid burn called a deflagration. Pressure can rupture a vessel and send broken glass flying. Flames can cause severe burns, and the blast can damage hearing. This warning appears once per experiment run. Starting a new run shows it again.";
 let tableRun = readTableData(tableRunKey, newTableRun());
@@ -201,7 +203,7 @@ function hoseLayer(route, flowing) {
   const ns = "http://www.w3.org/2000/svg";
   const layer = document.createElementNS(ns, "svg");
   layer.setAttribute("class", flowing ? "bench-hose flowing" : "bench-hose");
-  layer.setAttribute("viewBox", "0 0 1000 577");
+  layer.setAttribute("viewBox", "0 0 1649 954");
   layer.setAttribute("aria-hidden", "true");
   for (const finish of ["edge", "body", "shine"]) {
     const path = document.createElementNS(ns, "path");
@@ -221,13 +223,14 @@ function tableScene() {
   const flowing = tableRun.tap && coolingReady();
   const freeStream = tableRun.tap && !(pieces.inlet && pieces.connector);
   const show = id => Boolean(pieces[id] && !tableRun.rinsed[id] && !tableRun.returned);
-  const assembled = ["left", "right", ...coolingPieces, "beaker"].every(show);
-  const backdrop = assembled ? "assembled-open-docks.png" : "starting-off.png";
-  bench.append(tableLayer("faucet-states/" + backdrop, "table-backdrop"));
-  if (assembled && flowing) bench.append(tableLayer("faucet-states/" + backdrop, "table-backdrop cooling-tint"));
-  if (tableRun.tap) bench.append(tableLayer(
-    "faucet-states/" + (assembled ? "assembled-open-docks-light-blue.png" : "tap-on-sink.png"),
-    "table-backdrop table-lever-on"));
+  const assembled = [...coolingPieces, "beaker"].every(show);
+  const approvedArt = "faucet-states/assembled-open-docks.png";
+  const backdrop = assembled ? approvedArt : "faucet-states/starting-off.png";
+  bench.append(tableLayer(backdrop, "table-backdrop"));
+  if (assembled && flowing) bench.append(tableLayer(backdrop, "table-backdrop cooling-tint"));
+  if (tableRun.tap) {
+    bench.append(tableLayer("faucet-states/tap-on-sink.png", "table-backdrop table-lever-on"));
+  }
 
   function sprite(src, bounds, position, cls) {
     const holder = element("div", "table-sprite " + (cls || ""));
@@ -241,26 +244,57 @@ function tableScene() {
     bench.append(holder);
   }
 
-  if (!assembled) {
+  if (!assembled) drawPartialEquipment();
+
+  // Every outline is registered to the approved assembled image, in its native pixels.
+  function approvedLayer(outline, cls = "") {
+    const ns = "http://www.w3.org/2000/svg";
+    const layer = document.createElementNS(ns, "svg");
+    layer.setAttribute("class", "table-backdrop " + cls);
+    layer.setAttribute("viewBox", "0 0 1649 954");
+    layer.setAttribute("aria-hidden", "true");
+    const clip = document.createElementNS(ns, "clipPath");
+    clip.id = "workbench-art-" + bench.children.length;
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", outline);
+    clip.append(path);
+    const image = document.createElementNS(ns, "image");
+    image.setAttribute("href", tableArt + approvedArt);
+    image.setAttribute("width", "1649");
+    image.setAttribute("height", "954");
+    image.setAttribute("clip-path", "url(#" + clip.id + ")");
+    layer.append(clip, image);
+    bench.append(layer);
+  }
+
+  function drawPartialEquipment() {
     if (show("outlet")) bench.append(hoseLayer(
-      "M 363,185 C 363,158 397,158 421,181 C 460,219 473,360 543,412 C 606,459 680,423 731,390 C 783,356 809,387 826,436", flowing));
+      "M 614,316 C 637,247 714,275 750,355 C 796,438 810,583 918,642 C 966,671 1053,688 1136,666 C 1200,650 1230,601 1283,635 C 1319,653 1341,686 1355,712",
+      flowing));
     if (show("stand")) {
-      if (show("condenser")) sprite("cutouts-v2/stand-clamp-condenser-" + (flowing ? "wet" : "dry") + ".png",
-        [1649,954,426,30,1361,924], [28.8,11.2,36.9,64.1], flowing ? "wet-condenser" : "dry-condenser");
-      else if (show("clamp")) sprite("cutouts-v2/stand-clamp.png", [1024,1536,284,66,740,1472], [39,11.2,12.2,64.1]);
-      else sprite("cutouts-v2/stand.png", [1024,1536,290,99,735,1480], [39,11.2,12.2,64.1]);
+      sprite("cutouts-v2/stand.png", [1024, 1536, 290, 99, 735, 1480], [38.95, 11.2, 12.1, 64.1]);
     }
-    if (show("beaker")) sprite("cutouts/beaker.png", [1312,1199,332,205,961,983], [61.3,54.7,8.25,17.7], "tinted-beaker");
+    if (show("condenser")) {
+      approvedLayer("M 452 325 L 498 330 L 546 340 Q 552 330 571 333 L 597 338 L 603 313 L 626 316 L 624 343 L 711 359 Q 710 343 725 345 L 783 361 L 787 375 L 920 398 Q 931 400 935 420 L 1044 442 Q 1086 450 1085 513 H 1059 V 490 Q 1059 466 1038 462 L 933 442 Q 926 458 886 451 L 884 478 L 859 475 L 861 447 L 773 430 Q 771 449 752 446 L 695 430 L 695 414 L 551 389 Q 540 388 538 374 L 493 366 L 460 367 L 453 358 Z");
+      if (flowing) approvedLayer(
+        "M 547 352 Q 551 333 566 335 L 598 342 L 605 314 L 624 318 L 620 345 L 711 363 L 708 382 L 552 358 Z M 548 367 L 711 396 L 699 411 L 550 385 Z M 778 378 L 915 400 Q 927 403 932 423 L 775 396 Z M 766 410 L 931 433 Q 925 458 886 448 L 883 474 L 862 474 L 863 446 L 773 428 Z",
+        "registered-cooling-tint");
+    } else if (show("clamp")) {
+      sprite("cutouts-v2/stand-clamp.png", [1024,1536,390,554,617,792], [42.15,36.15,5.42,10.53], "clamp-only");
+    }
+    if (show("beaker")) approvedLayer(
+      "M 1010 536 Q 1011 524 1058 522 Q 1141 518 1149 533 Q 1151 540 1141 547 L 1140 671 Q 1139 689 1084 690 Q 1022 688 1020 674 L 1019 549 Q 1012 544 1010 536 Z");
     if (show("inlet")) {
-      const anchored = (pieces.condenser && pieces.connector) ? "both" : pieces.inlet === "inlet-faucet" ? "faucet" : "condenser";
       const routes = {
-        both: "M 531,291 C 532,357 564,425 642,435 C 735,448 856,403 872,339",
-        faucet: "M 660,411 C 739,460 856,403 872,339",
-        condenser: "M 531,291 C 532,357 564,425 642,435 C 683,441 713,433 742,417"
+        both: "M 874,474 " + inletFromCondenser + " " + inletToFaucet,
+        faucet: "M 1118,704 " + inletToFaucet,
+        condenser: "M 874,474 " + inletFromCondenser
       };
+      const anchored = show("condenser") && show("connector") ? "both"
+        : pieces.inlet === "inlet-faucet" ? "faucet" : "condenser";
       bench.append(hoseLayer(routes[anchored], flowing));
     }
-    if (show("connector")) sprite("cutouts/faucet-connector.png", [1536,1024,632,200,905,826], [86.05,51,2.35,8.1]);
+    if (show("connector")) approvedLayer("M 1422 485 H 1459 L 1457 556 Q 1454 565 1441 566 Q 1427 566 1423 560 Z");
   }
 
   for (const side of ["left", "right"]) {

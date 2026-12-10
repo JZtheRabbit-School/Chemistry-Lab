@@ -158,6 +158,41 @@ This journal records the project from initial idea through rehearsal. Use dated 
 - Open Instructions and Notebook as independent windows above the table, each with its own close control and scrolling area.
 - Keep shortcut colors consistent and identify Notebook with a book icon.
 
+## 2026-12-10 — Align incremental table assembly
+
+- Registered workbench layers against the assembled reference so the stand, clamp, condenser, beaker, hoses, and connector share its placement coordinates.
+
+## 2026-12-10 — Clean table layers
+
+- Replaced clipped composite regions with isolated equipment artwork and continuous hose paths so hidden items leave no fragments and the final placement keeps the same layout.
+
+## 2026-12-10 — Restore the approved assembled scene
+
+- Restored the approved full-table artwork at the final placement and applied the existing light cooling-water tint to the same hose and jacket geometry.
+
+## 2026-12-10 — Stable stand during table setup
+
+- Kept the stand layer in place as the clamp and condenser are added. The approved tabletop artwork now appears when the stand, clamp, condenser, hoses, connector, and beaker are assembled, independently of cartridge placement.
+
+## 2026-12-10 — Refine partial assembly
+
+- Trimmed stray rod pixels around the clamp, aligned the return hose with the upper condenser fitting, and shared the inlet hose curve between the single-ended and connected states.
+- Kept the same condenser artwork when switching on cooling in partial layouts and tinted only its jacket.
+- Checked 266 reachable placement layouts with the faucet on and off, and inspected the return hose and clamp in the built-in preview.
+
+## 2026-12-10 — Register partial placements to the approved table art
+
+- Used the assembled artwork as the coordinate reference for the stand, mounted condenser, collection beaker, and faucet connector. Trimmed the clamp-only artwork around the jaws and aligned the two hose routes to the same fittings in each placement order.
+- Applied the cooling tint to the mounted jacket and both hoses without swapping to differently shaped condenser artwork.
+
+## 2026-12-10 — Stand rod seam
+
+- Filled the section of rod normally hidden behind the clamp and condenser with a sample from the same stand artwork.
+
+## 2026-12-10 — Seamless stand cutout
+
+- Replaced the spliced stand rod with the original one-piece stand cutout for partial setups.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.
