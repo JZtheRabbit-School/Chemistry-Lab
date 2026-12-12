@@ -232,6 +232,102 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Moved Add custom trial below the trial tables and above the Notes section.
 
+## 2026-12-11 — Unique notebook trial rows
+
+- Combined matching hydrogen and oxygen amounts into one row per run. Students can repeat a trial without adding a duplicate row, and older duplicate rows are consolidated when opened.
+
+## 2026-12-11 — Matches in the setup checklist
+
+- Added Matches to the required equipment checklist in both the original and molecule preview demos.
+
+## 2026-12-11 — Shared molecule illustration scale
+
+- Prepared comparison sprites using the same labeled hydrogen and oxygen artwork at fixed diameters across H2, O2, and H2O.
+
+## 2026-12-11 — Equipment close-ups in the molecule preview
+
+- Added centered chamber, condenser, and beaker close-ups with individual Molecule view toggles. Their reaction contents start empty.
+
+- Tightened the chamber and condenser crops and enlarged their close-up views to match the framing references.
+
+## 2026-12-11 — Empty cartridges at setup
+
+- Started both cartridge displays at 0.00 mol and required positive amounts for a trial. Presets still load their saved gas amounts when selected.
+
+## 2026-12-11 — Chamber gas molecule view
+
+- Animated one labeled H₂ or O₂ sprite per 0.01 mol of its cartridge setting. Molecules stay inside the chamber and bounce off one another only while Molecule view is visible.
+
+## 2026-12-11 — Refine the chamber trial flow
+
+- Increased both gas sprite sizes by the same factor, moved ignition into the chamber close-up, and reset both cartridge displays after a successful trial without selecting another preset.
+
+- Contained all three equipment close-ups inside the Table window and resized the artwork to the space available above the Backpack.
+
+- Enlarged both chamber molecules by the same factor again and adjusted their collision sizes to match.
+
+## 2026-12-11 — Molecule symbol scale
+
+- Added the shared 0.005 mol legend to all equipment close-ups, updated the gas counts, and scaled crowded groups uniformly. Revisit first-trial warning timing after reviewing the ignition animation.
+
+## 2026-12-11 — Chamber ignition animation
+
+- Kept the close-up open through ignition and returned to it after the first warning. Animated reacting symbols splitting, forming water, and exiting the upper pipe. Excess symbols retain their bonds.
+
+- Scattered water formation positions across the chamber and staggered each water symbol’s movement toward the upper pipe.
+
+- Slowed the water exit slightly and used one continuous path per symbol, keeping its speed steady through the pipe entrance.
+
+## 2026-12-12 — Match chamber molecule speeds
+
+- Resumed floating motion for excess gas after water forms. Matched the water symbols’ travel speed to the gas sprites’ initial floating speed.
+
+## 2026-12-12 — Condenser close-up
+
+- Used the approved fog and droplets image after water symbols reach the condenser, and added a replayable molecule view with the trial’s full water count.
+
+- Slowed the condenser molecule flow and randomized the gaps between arriving water symbols.
+
+- Cropped the condenser image’s baked-in border and aligned the flowing molecules to the inner tube through the visible edge.
+
+- Animated individual drops falling from the condenser outlet into the beaker, with a long pause between drops.
+
+- Added a generated clear droplet and a wet beaker close-up that appears after the first drop lands. Centered the droplet beneath the condenser outlet.
+
+- Made the falling drop and the beaker’s shallow water layer easier to see with light-blue artwork.
+
+- Switched the preview’s falling drop to the white artwork for comparison.
+
+### 2026-12-12 — Beaker molecule view
+
+- Added one water symbol per 0.005 mol formed in the current trial. Symbols travel with the first drops and settle in the beaker while white drops continue falling.
+
+- Started the beaker symbol animation on the next visible drop when Molecule view first opens, including when collection is already underway.
+
+- Enlarged the beaker close-up and animated each water symbol drifting from the drop landing point to its resting spot.
+
+- Cropped the beaker close-up around the lower glass so the outlet stays outside the frame and the falling drops and drifting symbols appear larger.
+
+- Made the beaker observation a short landscape view and kept collected water symbols drifting within the liquid.
+
+- Reduced the beaker icon size and gave each collected symbol an independent path through the water at chamber molecule speed.
+
+- Slowed the collected water symbols to one-fifth of their previous speed.
+
+- Added an experiment reset that empties the apparatus and zeros the cartridges while preserving the setup and Notebook. Gas amounts now come from the cartridge knobs.
+
+- Randomized the initial chamber molecule positions and directions, with spacing where the chamber has room.
+
+- Removed Show collection from the trial results. Replay molecules remains available, and the beaker close-up shows collection.
+
+- Added Pause and Resume to the three equipment close-ups and moved the molecule scale to the right of the controls.
+
+- Replaced the close-up playback labels with accessible play and pause icons, and restored leftover gas symbols when reopening the chamber after a trial.
+
+## 2026-12-12 — Molecule views in the official demo
+
+- Integrated the approved molecule preview, including equipment close-ups, playback controls, manual cartridge input, and the experiment reset.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.

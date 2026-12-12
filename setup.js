@@ -75,6 +75,7 @@ function openExperiment(entry) {
 
 const requirements = [
   ...gasIds.map(id => ({ id, label: byId.get(id).name })),
+  { id: "matches", label: byId.get("matches").name },
   { id: "beaker", sizes: ["50 mL", "100 mL"], label: "Small beaker (50 or 100 mL)" },
   { id: "condenser", variation: "Liebig", label: "Liebig condenser" },
   { id: "ring-stand", label: "Ring stand" },
@@ -445,7 +446,15 @@ function finishPractice() {
   }, 650);
 }
 
-function renderActivity(navigate) {
+function dismissEquipmentObservation() {
+  const dialog = get("equipment-observation");
+  if (!dialog?.open) return;
+  dialog.restoreOpener = false;
+  dialog.close();
+}
+
+function renderActivity(navigate, keepObservation = false) {
+  if (!keepObservation) dismissEquipmentObservation();
   const titles = {
     experiments: "Experiments", full: activeExperiment && experiments.find(entry => entry.id === activeExperiment.id).name,
     instructions: phase + " instructions", safety: "Safety", table: "Table",
@@ -493,6 +502,7 @@ function showActivity(view, opener) {
 }
 
 function closeActivity() {
+  dismissEquipmentObservation();
   activity.hidden = true;
   renderTableWindows(false);
   scene.inert = !get("equipment").hidden;

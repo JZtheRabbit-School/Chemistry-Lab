@@ -1,4 +1,4 @@
-#lab #activity.table-workspace { inset: 46px 5px 5px; }
+#lab #activity.table-workspace { inset: 46px 5px 5px; container-type: size; }
 #lab:has(.table-workspace:not([hidden])) #lab-controls { z-index: 6; }
 .table-workspace #activity-content { padding: 8px 12px 12px; }
 #table-windows {
@@ -117,11 +117,32 @@
 .direct-water.from-connector { top: 59%; height: 15.25%; }
 .returning-water { left: 82.55%; top: 74.8%; height: 1.1%; transform: rotate(-18deg); }
 .collection-drip {
-  position: absolute; left: 65%; top: 53.6%; height: 15%; width: .4%; pointer-events: none;
-  background: repeating-linear-gradient(transparent 0 10px, #e4faff 10px 16px);
-  animation: collection-flow .36s infinite linear;
+  position: absolute;
+  left: 65%;
+  top: 53.6%;
+  width: 1.1%;
+  translate: -50% 0;
+  height: 15.5%;
+  pointer-events: none;
 }
-@keyframes collection-flow { to { background-position: 0 16px; } }
+.collection-drip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 14%;
+  background: center / 150% 130% no-repeat url("previews/table-art/collection-water-drop-white.png");
+  opacity: 0;
+  animation: collection-drop var(--collection-cycle) var(--collection-delay) infinite;
+}
+@keyframes collection-drop {
+  0% { top: 0; opacity: 0; transform: scale(.3); }
+  7% { top: 0; opacity: .9; transform: scale(.85); }
+  11% { top: 0; opacity: .95; transform: scale(1); animation-timing-function: ease-in; }
+  28% { top: 87%; opacity: .9; transform: scale(.9, 1.15); }
+  30%, 100% { top: 87%; opacity: 0; transform: scale(1.2, .45); }
+}
 .bench-rack { position: absolute; left: 1%; bottom: 1%; display: flex; gap: 5px; align-items: center; min-height: 14%; padding: 3px 5px; border-radius: 4px; background: #dce9ed; font-size: .75rem; }
 .drying-item .art { --art-height: 28px; width: 40px; }
 .drying-beaker .art { transform: rotate(180deg); }
@@ -142,7 +163,7 @@
 #reaction-warning > span, #reaction-warning > p { max-width: 38ch; }
 .screen-reader-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .table-water-motion, .collection-drip, .molecule, .molecule-group:last-child { animation: none !important; }
+  .table-water-motion, .collection-drip::before, .molecule, .molecule-group:last-child { animation: none !important; }
 }
 
 .table-picture-frame { position: relative; }
@@ -225,3 +246,156 @@ label.notebook-notes textarea { margin-top: 4px; font-weight: 400; }
   padding-block: 6px;
   font-weight: 650;
 }
+
+.spot-inspect-condenser {
+  inset: 37% 43% 54% 32%;
+  transform: rotate(9deg);
+}
+.spot-inspect-beaker { inset: 55% 30% 27% 61%; }
+.spot-chamber[aria-haspopup], .spot-inspect-condenser, .spot-inspect-beaker { cursor: zoom-in; }
+.equipment-observation {
+  position: absolute;
+  z-index: 2;
+  inset: 64px 12px 12px;
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 24px));
+  height: fit-content;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 76px);
+  margin: auto;
+  overflow: auto;
+  box-shadow: 0 16px 44px #17263763;
+  padding: 14px;
+  border: 1px solid #a5b5c6;
+  border-radius: 14px;
+  background: #f3f6f9;
+  color: #173b54;
+}
+.equipment-observation:is(.observation-chamber, .observation-condenser) {
+  --observation-height: 68vh;
+}
+.equipment-observation.observation-condenser { width: min(38rem, calc(100% - 32px)); }
+.equipment-observation h3 { margin: 0; }
+.observation-crop {
+  position: relative;
+  width: min(100%, calc(min(var(--observation-height, 56vh), max(0px, 100cqh - 205px)) * var(--crop-ratio)));
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.equipment-observation.observation-beaker {
+  width: min(40rem, calc(100% - 24px));
+  overflow: hidden;
+}
+.beaker-detail-viewport {
+  position: relative;
+  aspect-ratio: 2.1;
+  width: min(100%, max(0px, calc((100cqh - 200px) * 2.1)));
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.beaker-detail-viewport .observation-crop {
+  position: absolute;
+  width: 154%;
+  left: -27%;
+  top: 0;
+  translate: 0 -58%;
+  margin: 0;
+  border-radius: 0;
+}
+.beaker-detail-viewport .observation-molecules p {
+  position: absolute;
+  bottom: 10%;
+  max-width: 55%;
+}
+.observation-crop .workbench { position: absolute; pointer-events: none; }
+.observation-molecules { position: absolute; inset: 0; display: grid; align-items: end; }
+.observation-molecules[hidden] { display: none; }
+.observation-molecules p {
+  justify-self: center;
+  margin: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f3f6f9;
+}
+.observation-controls [aria-pressed="true"] { color: white; background: #215d83; }
+
+.chamber-molecule {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.chamber-ignition { inset: 4% 7% 4% 5%; }
+.chamber-ignition:hover { border-color: transparent; background: transparent; }
+.chamber-ignition.return-target { border-color: #27739b; background: #a4dbf34d; }
+
+.observation-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.observation-controls > :first-child { justify-self: start; }
+.observation-controls > span { justify-self: end; text-align: right; }
+.observation-controls .observation-playback {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+}
+.observation-playback-icon {
+  width: .8rem;
+  height: .9rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0);
+}
+.observation-playback.is-paused .observation-playback-icon {
+  translate: 1px 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.reaction-atom {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+}
+.reaction-atom.atom-H {
+  background-image: url("previews/molecules/hydrogen.svg");
+  background-size: 555.56% 327.78%;
+  background-position: 23.78% 50%;
+}
+.reaction-atom.atom-O {
+  background-image: url("previews/molecules/oxygen.svg");
+  background-size: 357.14% 210.71%;
+  background-position: 20.14% 50%;
+}
+
+.observation-condensation {
+  position: absolute;
+  /* Crop out the frame baked into the generated close-up. */
+  top: -4.85%;
+  left: -2.5%;
+  width: 105%;
+  height: 108.5%;
+  max-width: none;
+  object-fit: fill;
+}
+.condenser-water-symbol { width: 7%; }
+
+.observation-wet-beaker { position: absolute; inset: 0; }
+.observation-wet-beaker[hidden] { display: none; }
+.observation-wet-beaker > img { display: block; width: 100%; height: 100%; }
+.observation-wet-beaker .collection-drip { left: 48.2%; top: 20.8%; width: 5%; height: 61%; }
+.beaker-settled { position: absolute; inset: 0; pointer-events: none; }
+.beaker-settled img, .beaker-carrier {
+  position: absolute;
+  width: 7%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.beaker-settled img[hidden], .beaker-carrier[hidden] { display: none; }

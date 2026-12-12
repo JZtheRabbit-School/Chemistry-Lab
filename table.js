@@ -30,8 +30,8 @@ let tableArchive = readTableData(tableArchiveKey, {});
 let tablePanels = { instructions: false, notebook: false };
 
 function newTableRun() {
-  return { pieces: {}, tap: false, warningSeen: false, trials: [], inputs: [2, 1], prediction: "",
-    reset: false, rinsed: {}, returned: false, resultView: "", notebookRows: null };
+  return { pieces: {}, tap: false, warningSeen: false, trials: [], pendingInputs: [0, 0], prediction: "",
+    reset: false, rinsed: {}, returned: false, resultView: "", notebookRows: null, selectedRow: null };
 }
 
 function readTableData(key, fallback) {
@@ -128,10 +128,12 @@ function tableInstructions(stage) {
       ["Click the faucet lever", "With both hoses connected, the condenser jacket turns light blue. Close the tap before moving any cooling parts."]
     ]],
     ["Run a trial", [
-      ["Set gas inputs", "After assembling the table, click either cartridge. The left arrow decreases its amount by 0.01 mol and the right arrow increases it by 0.01 mol. Each gas can be set from 0.01 to 0.10 mol."],
-      ["Notebook → Predictions", "Select a preset to load its starting amounts. Turning a knob while a preset is selected creates a custom trial. Record your prediction, then close the panels."],
-      ["Start the virtual reaction", "With cooling water circulating, drag Matches from the Backpack onto the virtual chamber. The matchbox stays in your Backpack."],
-      ["Review the results", "View the collection or replay the molecules. Record the water formed and gases left over in the Notebook’s Observations table."],
+      ["Inspect the equipment", "Once the table is assembled, click the chamber, condenser, or beaker for a close-up. Use Molecule view to turn the overlay on or off."],
+      ["Set gas inputs", "After assembling the table, click either cartridge. The left arrow decreases its amount by 0.01 mol and the right arrow increases it by 0.01 mol. Both cartridges start at 0.00 mol. Set each gas above zero to run a trial, up to 0.10 mol."],
+      ["Notebook → Predictions", "The first two rows give suggested gas amounts. Set both amounts with the cartridge knobs. The Notebook reuses a matching row or adds a row for a new mixture. Record your prediction, then close the panels."],
+      ["Start the virtual reaction", "With cooling water circulating, open the virtual chamber close-up and drag Matches from the Backpack onto the glass inside that window. The matchbox stays in your Backpack."],
+      ["Review the results", "Inspect the beaker to watch water collect, or select Replay molecules in the results. Record the water formed and gases left over in the Notebook’s Observations table."],
+      ["Reset experiment", "Empty the apparatus and set both gas amounts to zero. Your setup and Notebook entries stay in place. Turn the faucet back on before the next trial."],
       ["Finish experiment", "Try more combinations or select Finish experiment to begin Cleanup."]
     ]]
   ];
@@ -244,7 +246,7 @@ function ignitionBlocker() {
   if (!["left", "right", "beaker"].every(id => tableRun.pieces[id]) ||
       !requirements.every(entry => remainingQuantity(entry) === 0))
     return "Finish setting up the virtual table and collect the required supplies.";
-  if (currentTrialRow()?.trialIndex !== undefined) return "Select or create a new trial in the Notebook.";
+  if (!currentTrialRow()) return "Set both cartridge amounts above 0.00 mol with the knobs.";
   return "";
 }
 
@@ -254,14 +256,20 @@ function isMatchStack(key) {
 
 function turnCartridge(index, step) {
   const row = currentTrialRow();
-  const dose = row.inputs[index] + step;
-  if (dose < 1 || dose > 10) return;
-  if (row.preset || row.trialIndex !== undefined) {
-    const rows = trialRows();
+  const inputs = [...cartridgeInputs()];
+  const dose = inputs[index] + step;
+  if (dose < 0 || dose > 10) return;
+  inputs[index] = dose;
+  const rows = trialRows();
+  const existing = rows.findIndex(candidate => trialKey(candidate.inputs) === trialKey(inputs));
+  if (inputs.includes(0)) {
+    tableRun.selectedRow = null;
+    tableRun.pendingInputs = inputs;
+  } else if (existing !== -1) tableRun.selectedRow = existing;
+  else if (!row || row.preset || row.trialIndex !== undefined) {
     tableRun.selectedRow = rows.length;
-    rows.push({inputs: [...row.inputs], prediction: ""});
-  }
-  currentTrialRow().inputs[index] = dose;
+    rows.push({inputs, prediction: ""});
+  } else row.inputs = inputs;
   updateTable(step < 0 ? "dose-decrease" : "dose-increase");
 }
 
@@ -313,6 +321,478 @@ function cartridgeReadout(crop, display, dose, label) {
   svg.append(point, unit);
   readout.append(svg);
   return readout;
+}
+
+// Coordinates are in the chamber close-up's 305 × 363 artwork crop.
+const chamberMoleculeSpeed = 15; // Artwork units per second.
+const chamberBounds = {left: 22, right: 276, top: 90, bottom: 306};
+
+function advanceChamberMolecules(particles, seconds) {
+  const {left, right, top, bottom} = chamberBounds;
+  for (const particle of particles) {
+    particle.x += particle.vx * seconds;
+    particle.y += particle.vy * seconds;
+  }
+  for (const [index, a] of particles.entries()) {
+    for (let other = index + 1; other < particles.length; other++) {
+      const b = particles[other];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      const contact = a.radius + b.radius;
+      if (distance >= contact) continue;
+      const nx = distance ? dx / distance : 1;
+      const ny = distance ? dy / distance : 0;
+      const gap = (contact - distance) / 2;
+      a.x -= nx * gap;
+      a.y -= ny * gap;
+      b.x += nx * gap;
+      b.y += ny * gap;
+      const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (closing <= 0) continue;
+      a.vx -= closing * nx;
+      a.vy -= closing * ny;
+      b.vx += closing * nx;
+      b.vy += closing * ny;
+    }
+  }
+  for (const particle of particles) {
+    const {radius} = particle;
+    if (particle.x < left + radius) particle.vx = Math.abs(particle.vx);
+    if (particle.x > right - radius) particle.vx = -Math.abs(particle.vx);
+    if (particle.y < top + radius) particle.vy = Math.abs(particle.vy);
+    if (particle.y > bottom - radius) particle.vy = -Math.abs(particle.vy);
+    particle.x = Math.max(left + radius, Math.min(right - radius, particle.x));
+    particle.y = Math.max(top + radius, Math.min(bottom - radius, particle.y));
+  }
+}
+
+function waterExitRoute(x, y) {
+  const points = [[x, y], [248, 56], [252, 27], [259, 13], [275, 5], [325, 1]];
+  let length = 0;
+  const distances = points.map(([px, py], index) => {
+    if (index) length += Math.hypot(px - points[index - 1][0], py - points[index - 1][1]);
+    return length;
+  });
+  return {points, offsets: distances.map(distance => distance / length),
+    duration: 1000 * length / chamberMoleculeSpeed};
+}
+
+const condenserTravelTime = 8000;
+const collectionDripCycle = 4600;
+const collectionDropLanding = .28 * collectionDripCycle;
+
+function collectionStart(trial) {
+  return trial.condenserArrivals?.length
+    ? Math.min(...trial.condenserArrivals) + condenserTravelTime : 0;
+}
+
+function setCollectionDripTiming(drip, trial, now = Date.now()) {
+  const wait = collectionStart(trial) - now;
+  drip.style.setProperty("--collection-delay", (wait >= 0 ? wait : wait % collectionDripCycle) + "ms");
+  drip.style.setProperty("--collection-cycle", collectionDripCycle + "ms");
+}
+
+function currentApparatusTrial() {
+  return tableRun.apparatusCleared ? undefined : tableRun.trials.at(-1);
+}
+
+function observationClock(crop) {
+  let pausedAt;
+  let pausedFor = 0;
+  let animations = [];
+  const now = () => (pausedAt ?? Date.now()) - pausedFor;
+  return {
+    now,
+    get paused() { return pausedAt !== undefined; },
+    toggle() {
+      if (pausedAt === undefined) {
+        pausedAt = Date.now();
+        animations = crop.getAnimations({subtree: true}).filter(animation => animation.playState === "running");
+        for (const animation of animations) animation.pause();
+      } else {
+        pausedFor += Date.now() - pausedAt;
+        pausedAt = undefined;
+        for (const animation of animations) animation.play();
+        animations = [];
+      }
+    },
+    wait(ms) {
+      const deadline = now() + ms;
+      return new Promise(resolve => {
+        function check() {
+          if (!crop.isConnected || now() >= deadline) resolve();
+          else setTimeout(check, 30);
+        }
+        setTimeout(check, Math.min(30, ms));
+      });
+    }
+  };
+}
+
+function prepareWetBeaker(crop, overlay, clock) {
+  const trial = currentApparatusTrial();
+  if (!tableRun.warningSeen || !trial?.water || tableRun.reset) return null;
+  const wet = element("div", "observation-wet-beaker");
+  wet.hidden = true;
+  const scene = element("img");
+  scene.src = tableArt + "beaker-with-water-blue.png";
+  scene.alt = "Collection beaker with a thin layer of water at the bottom";
+  const drip = element("div", "collection-drip");
+  drip.setAttribute("aria-hidden", "true");
+  wet.append(scene, drip);
+  crop.insertBefore(wet, overlay);
+  const wait = collectionStart(trial) + collectionDropLanding - clock.now();
+  const reveal = () => {
+    setCollectionDripTiming(drip, trial, clock.now());
+    wet.hidden = false;
+  };
+  if (wait <= 0) reveal();
+  else clock.wait(wait).then(() => { if (crop.isConnected) reveal(); });
+  return null;
+}
+
+const beakerMoleculeSpeed = 3; // Artwork units per second.
+
+function beakerMoleculeView(crop, overlay, width, height, clock) {
+  const trial = currentApparatusTrial();
+  if (!tableRun.warningSeen || !trial?.water || tableRun.reset) return null;
+
+  const count = Math.round(trial.water * symbolsPerDoseStep);
+  const settled = element("div", "beaker-settled");
+  const waterSymbol = () => {
+    const sprite = element("img");
+    sprite.src = "previews/molecules/water.svg";
+    sprite.alt = "";
+    return sprite;
+  };
+  const particles = Array.from({length: count}, () => {
+    const sprite = waterSymbol();
+    sprite.hidden = true;
+    settled.append(sprite);
+    return {sprite, x: 48.2, y: 79};
+  });
+  const carrier = waterSymbol();
+  carrier.className = "beaker-carrier";
+  overlay.append(settled, carrier);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let frame;
+  let previousLanded = -1;
+  let firstSymbolDrop;
+
+  let lastFrame;
+
+  function draw(timestamp = performance.now()) {
+    const step = clock.paused ? 0 : Math.max(0, Math.min(0.05, (timestamp - (lastFrame ?? timestamp)) / 1000)) * beakerMoleculeSpeed;
+    lastFrame = timestamp;
+    const elapsed = clock.now() - firstSymbolDrop;
+    const landed = Math.max(0, Math.min(count,
+      1 + Math.floor((elapsed - collectionDropLanding) / collectionDripCycle)));
+    if (landed !== previousLanded) {
+      particles.forEach(({sprite}, index) => { sprite.hidden = index >= landed; });
+      settled.setAttribute("aria-label", landed + " of " + count + " water symbols collected");
+      previousLanded = landed;
+    }
+    for (let index = 0; index < landed; index++) {
+      const particle = particles[index];
+      if (!particle.target || particle.x === particle.target.x && particle.y === particle.target.y) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random());
+        particle.target = {x: 50 + 15 * radius * Math.cos(angle), y: 79 + 2.4 * radius * Math.sin(angle)};
+      }
+      const dx = particle.target.x - particle.x;
+      const dy = particle.target.y - particle.y;
+      const distance = Math.hypot(dx * width / 100, dy * height / 100);
+      const fraction = distance <= step ? 1 : step / distance;
+      if (!reducedMotion.matches) {
+        particle.x = fraction === 1 ? particle.target.x : particle.x + dx * fraction;
+        particle.y = fraction === 1 ? particle.target.y : particle.y + dy * fraction;
+      }
+      particle.sprite.style.left = (reducedMotion.matches ? particle.target.x : particle.x) + "%";
+      particle.sprite.style.top = (reducedMotion.matches ? particle.target.y : particle.y) + "%";
+    }
+
+    carrier.hidden = true;
+    const phase = elapsed % collectionDripCycle;
+    if (elapsed >= 0 && landed < count && phase < collectionDropLanding && !reducedMotion.matches) {
+      const drip = crop.querySelector(".observation-wet-beaker:not([hidden]) .collection-drip")
+        ?? crop.querySelector(".collection-drip");
+      if (drip) {
+        const dropStyle = getComputedStyle(drip, "::before");
+        const bounds = drip.getBoundingClientRect();
+        const area = crop.getBoundingClientRect();
+        carrier.style.left = (bounds.left + bounds.width / 2 - area.left) + "px";
+        carrier.style.top = (bounds.top - area.top + parseFloat(dropStyle.top)
+          + parseFloat(dropStyle.height) / 2) + "px";
+        carrier.style.opacity = dropStyle.opacity;
+        carrier.hidden = false;
+      }
+    }
+    if (landed < count || !reducedMotion.matches) frame = requestAnimationFrame(draw);
+  }
+
+  return {
+    setVisible(visible) {
+      cancelAnimationFrame(frame);
+      if (!visible) return;
+      lastFrame = undefined;
+      if (firstSymbolDrop === undefined) {
+        const start = collectionStart(trial);
+        const completedCycles = Math.max(0, Math.ceil((clock.now() - start) / collectionDripCycle));
+        firstSymbolDrop = start + completedCycles * collectionDripCycle;
+      }
+      draw();
+    }
+  };
+}
+
+function condenserMoleculeView(crop, overlay, clock) {
+  const trial = currentApparatusTrial();
+  if (!trial?.water) {
+    overlay.append(element("p", "", "No water has reached the condenser."));
+    return {setVisible() {}};
+  }
+  const arrivals = trial.condenserArrivals ?? Array.from({length: Math.round(trial.water * 2)}, (_, index) => index * 150);
+  const orderedArrivals = [...arrivals].sort((a, b) => a - b);
+  const firstArrival = orderedArrivals[0];
+  const condensation = element("img", "observation-condensation");
+  condensation.src = tableArt + "condenser-condensation.png";
+  condensation.alt = "Fog and water droplets inside the condenser’s inner tube";
+  condensation.hidden = true;
+  crop.insertBefore(condensation, overlay);
+  const duration = condenserTravelTime;
+  const sprites = arrivals.map(() => {
+    const sprite = element("img", "chamber-molecule condenser-water-symbol");
+    sprite.src = "previews/molecules/water.svg";
+    sprite.alt = "";
+    sprite.draggable = false;
+    sprite.hidden = true;
+    overlay.append(sprite);
+    return sprite;
+  });
+  const status = element("p", "", "Waiting for water vapor.");
+  overlay.append(status);
+  let frame = null;
+  let entryTimes = [];
+  function draw() {
+    if (!crop.isConnected) return;
+    const now = clock.now();
+    condensation.hidden = now < firstArrival;
+    status.hidden = !condensation.hidden;
+    let flowing = false;
+    if (entryTimes.length) sprites.forEach((sprite, index) => {
+      const progress = (now - entryTimes[index]) / duration;
+      if (progress < 1) flowing = true;
+      sprite.hidden = progress < 0 || progress >= 1;
+      if (!sprite.hidden) {
+        sprite.style.left = 100 * progress + "%";
+        sprite.style.top = 29 + 49 * progress + "%";
+      }
+    });
+    frame = condensation.hidden || flowing ? requestAnimationFrame(draw) : null;
+  }
+  return {
+    setVisible(visible) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      entryTimes = [];
+      if (visible) {
+        const start = Math.max(clock.now(), firstArrival);
+        for (const [index, arrival] of orderedArrivals.entries()) {
+          const earliest = start + arrival - firstArrival;
+          // Keep a visible gap even at the minimum spacing, and vary it each time.
+          const spaced = index ? entryTimes[index - 1] + 650 + Math.random() * 650 : start;
+          entryTimes.push(Math.max(earliest, spaced));
+        }
+      }
+      draw();
+    },
+    start: draw,
+    stop() { if (frame !== null) cancelAnimationFrame(frame); }
+  };
+}
+
+const symbolsPerDoseStep = 2; // Each 0.01 mol knob step represents two 0.005 mol symbols.
+
+function chamberMoleculeView(overlay, amounts, width, height, clock) {
+  const [hydrogen, oxygen] = amounts.map(amount => amount * symbolsPerDoseStep);
+  const count = hydrogen + oxygen;
+  if (!count) {
+    overlay.append(element("p", "", "No reaction molecules yet."));
+    return {setVisible() {}};
+  }
+  const {left, right, top, bottom} = chamberBounds;
+  const columns = count > 20 ? 7 : 5;
+  const rows = Math.ceil(count / columns);
+  const spacing = Math.min((right - left) / columns, (bottom - top) / rows);
+  const scale = Math.min(1, spacing / 52);
+  const particles = [];
+  for (let index = 0; index < count; index++) {
+    const gas = index < hydrogen ? "hydrogen" : "oxygen";
+    const sprite = element("img", "chamber-molecule");
+    sprite.src = "previews/molecules/" + gas + ".svg";
+    sprite.alt = "";
+    sprite.draggable = false;
+    sprite.style.width = 100 * 70 * scale / width + "%";
+    overlay.append(sprite);
+    const radius = (gas === "hydrogen" ? 22 : 25) * scale;
+    const angle = Math.random() * 2 * Math.PI;
+    let position;
+    let bestClearance = -Infinity;
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const x = left + radius + Math.random() * (right - left - 2 * radius);
+      const y = top + radius + Math.random() * (bottom - top - 2 * radius);
+      const clearance = particles.reduce((nearest, other) =>
+        Math.min(nearest, Math.hypot(x - other.x, y - other.y) - radius - other.radius), Infinity);
+      if (clearance > bestClearance) {
+        position = {x, y};
+        bestClearance = clearance;
+      }
+      if (clearance >= 0) break;
+    }
+    particles.push({
+      sprite,
+      radius,
+      ...position,
+      vx: chamberMoleculeSpeed * Math.cos(angle),
+      vy: chamberMoleculeSpeed * Math.sin(angle)
+    });
+  }
+  const summary = element("span", "screen-reader-text", hydrogen + " hydrogen symbols and " + oxygen + " oxygen symbols.");
+  overlay.append(summary);
+  let floating = particles;
+  let rearranging = false;
+  const draw = () => {
+    for (const {sprite, x, y} of floating) {
+      sprite.style.left = 100 * x / width + "%";
+      sprite.style.top = 100 * y / height + "%";
+    }
+  };
+  draw();
+  let frame = null;
+  let previous;
+  function tick(now) {
+    if (!overlay.isConnected || overlay.hidden) {
+      frame = null;
+      return;
+    }
+    if (!clock.paused && previous !== undefined) advanceChamberMolecules(floating, Math.min((now - previous) / 1000, .05));
+    previous = now;
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
+  function setVisible(visible) {
+    if (!visible) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      previous = undefined;
+    } else if (!rearranging && floating.length && frame === null && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  async function react(trial) {
+    rearranging = true;
+    setVisible(false);
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const groups = Math.round(trial.water);
+    const reactedHydrogen = particles.slice(0, groups * 2);
+    const reactedOxygen = particles.slice(hydrogen, hydrogen + groups);
+    const point = (x, y) => ({left: 100 * x / width + "%", top: 100 * y / height + "%"});
+    const move = (sprite, destination, duration, delay = 0) => {
+      const animation = sprite.animate([destination], {duration, delay, easing: "ease-in-out", fill: "forwards"});
+      return animation.finished.then(() => {
+        Object.assign(sprite.style, destination);
+        animation.cancel();
+      }, () => {});
+    };
+    const wait = clock.wait;
+    const status = element("span", "screen-reader-text");
+    status.setAttribute("role", "status");
+    overlay.append(status);
+    status.textContent = "The reacting molecules stop.";
+    if (motion) await wait(450);
+    if (!overlay.isConnected) return;
+
+    const split = (particle, symbol) => {
+      particle.sprite.remove();
+      const diameter = (symbol === "H" ? 36 : 56) * 70 * scale / 200;
+      return [-1, 1].map(side => {
+        const atom = element("span", "chamber-molecule reaction-atom atom-" + symbol);
+        atom.style.width = 100 * diameter / width + "%";
+        Object.assign(atom.style, point(particle.x + side * 15.05 * scale, particle.y));
+        overlay.append(atom);
+        return atom;
+      });
+    };
+    status.textContent = "Bonds break in the reacting molecules. Excess molecules keep their bonds.";
+    const hydrogenAtoms = reactedHydrogen.map(particle => split(particle, "H"));
+    const oxygenAtoms = reactedOxygen.map(particle => split(particle, "O"));
+    if (motion) await wait(550);
+    if (!overlay.isConnected) return;
+
+    const productCount = groups * 2;
+    const productColumns = Math.max(3, Math.ceil(Math.sqrt(productCount)));
+    const productRows = Math.max(3, Math.ceil(productCount / productColumns));
+    const slots = Array.from({length: productColumns * productRows}, (_, index) => index);
+    for (let index = slots.length - 1; index > 0; index--) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [slots[index], slots[other]] = [slots[other], slots[index]];
+    }
+    const water = reactedOxygen.flatMap((_, group) => [0, 1].map(index => {
+      const product = group * 2 + index;
+      const slot = slots[product];
+      const x = left + (right - left) * (slot % productColumns + .42 + Math.random() * .16) / productColumns;
+      const y = top + (bottom - top) * (Math.floor(slot / productColumns) + .35 + Math.random() * .3) / productRows;
+      const atoms = [oxygenAtoms[group][index], ...hydrogenAtoms[product]];
+      const unit = 70 * scale / 200;
+      const destinations = [point(x, y - 17 * unit),
+        point(x - 45.86 * unit, y + 18.51 * unit), point(x + 45.86 * unit, y + 18.51 * unit)];
+      return {atoms, destinations, x, y};
+    }));
+    if (motion) await Promise.all(water.flatMap(({atoms, destinations}) =>
+      atoms.map((atom, index) => move(atom, destinations[index], 750))));
+    if (!overlay.isConnected) return;
+
+    status.textContent = water.length + " water symbols form.";
+    const products = water.map(({atoms, x, y}) => {
+      for (const atom of atoms) atom.remove();
+      const sprite = element("img", "chamber-molecule");
+      sprite.src = "previews/molecules/water.svg";
+      sprite.alt = "";
+      sprite.draggable = false;
+      sprite.style.width = 100 * 70 * scale / width + "%";
+      Object.assign(sprite.style, point(x, y));
+      overlay.append(sprite);
+      return {sprite, x, y};
+    });
+    const consumed = new Set([...reactedHydrogen, ...reactedOxygen]);
+    floating = particles.filter(particle => !consumed.has(particle));
+    rearranging = false;
+    setVisible(!overlay.hidden);
+    if (motion) await wait(550);
+    if (!overlay.isConnected) return;
+    status.textContent = "Water leaves through the upper pipe. Excess gas remains in the chamber.";
+    if (motion) {
+      const now = Date.now();
+      trial.condenserArrivals = products.map(({x, y}, index) => now + waterExitRoute(x, y).duration + index * 110);
+      const drip = document.querySelector(".experiment-workspace .workbench > .collection-drip");
+      if (drip) setCollectionDripTiming(drip, trial);
+      writeTableData(tableRunKey, tableRun);
+    }
+    if (motion) await Promise.all(products.map(({sprite, x, y}, index) => {
+      const route = waterExitRoute(x, y);
+      const keyframes = route.points.map(([px, py], step) => ({
+        ...point(px, py), offset: route.offsets[step]
+      }));
+      const exit = sprite.animate(keyframes, {
+        duration: route.duration, delay: index * 110, easing: "linear", fill: "forwards"
+      });
+      return exit.finished.then(() => sprite.remove(), () => {});
+    }));
+    else products.forEach(({sprite}) => sprite.remove());
+  }
+
+  return {setVisible, react};
 }
 
 function tableScene() {
@@ -424,7 +904,7 @@ function tableScene() {
     const src = "cutouts-v2/" + name + ".png";
     const bounds = cartridgeArt[name];
     const [crop, display] = artwork[name];
-    const dose = currentTrialRow().inputs[gas === "hydrogen" ? 0 : 1];
+    const dose = cartridgeInputs()[gas === "hydrogen" ? 0 : 1];
     const docked = sprite(src, bounds, [left, 44.3, width, 27.95]);
     docked.append(cartridgeReadout(bounds.slice(2), display, dose));
     if (canSetDose && tablePanels.cartridge === side) showCartridgeControls(side, gas, src, crop, display, dose);
@@ -460,7 +940,7 @@ function tableScene() {
       control.setAttribute("aria-disabled", String(limited));
       return control;
     };
-    knobs.append(turn(-1, "decrease", "←", dose === 1), preview, turn(1, "increase", "→", dose === 10));
+    knobs.append(turn(-1, "decrease", "←", dose === 0), preview, turn(1, "increase", "→", dose === 10));
     panel.append(header, knobs);
     frame.append(panel);
   }
@@ -468,10 +948,164 @@ function tableScene() {
   if (flowing && !assembled) bench.append(element("div", "table-water-motion returning-water"));
   if (freeStream) bench.append(element("div", "table-water-motion direct-water" +
     (show("connector") ? " from-connector" : "")));
-  if (tableRun.resultView && !tableRun.reset) bench.append(element("div", "collection-drip"));
+  const latestTrial = currentApparatusTrial();
+  if (assembled && tableRun.warningSeen && latestTrial?.water && !tableRun.reset) {
+    const drip = element("div", "collection-drip");
+    drip.setAttribute("aria-hidden", "true");
+    setCollectionDripTiming(drip, latestTrial);
+    bench.append(drip);
+  }
+
+  // Capture the visual layers before adding any interactive controls.
+  const observationScene = canSetDose ? bench.cloneNode(true) : null;
+  const observations = {
+    chamber: ["Virtual chamber", [144, 345, 305, 363]],
+    condenser: ["Liebig condenser", [518, 306, 453, 170]],
+    beaker: ["Collection beaker", [947, 478, 264, 260]]
+  };
+
+  function inspectEquipment(id) {
+    const [label, [x, y, width, height]] = observations[id];
+    const dialog = element("dialog", "equipment-observation observation-" + id);
+    dialog.id = "equipment-observation";
+    const opener = document.activeElement;
+    const title = element("h3", "", label);
+    title.id = "equipment-observation-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    const close = button("×", "observation-close");
+    close.setAttribute("aria-label", "Close " + label.toLowerCase() + " close-up");
+    close.onclick = () => dialog.close();
+    dialog.onkeydown = event => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      dialog.close();
+    };
+    dialog.onclose = () => {
+      animateMolecules?.setVisible(false);
+      condenserView?.stop?.();
+      beakerView?.setVisible(false);
+      dialog.remove();
+      if (dialog.restoreOpener !== false && !activity.hidden && !activity.inert) {
+        const target = opener?.isConnected ? opener : get("inspect-chamber");
+        target?.focus();
+      }
+    };
+    const header = element("div", "cartridge-header");
+    header.append(title, close);
+
+    const crop = element("div", "observation-crop");
+    const clock = observationClock(crop);
+    crop.style.aspectRatio = width + " / " + height;
+    crop.style.setProperty("--crop-ratio", width / height);
+    const visual = observationScene.cloneNode(true);
+    visual.setAttribute("aria-hidden", "true");
+    Object.assign(visual.style, {
+      width: 100 * 1649 / width + "%",
+      height: 100 * 954 / height + "%",
+      left: -100 * x / width + "%",
+      top: -100 * y / height + "%"
+    });
+    const overlay = element("div", "observation-molecules");
+    overlay.hidden = true;
+    let animateMolecules = null;
+    if (id === "chamber") {
+      const inputs = cartridgeInputs();
+      const latest = currentApparatusTrial();
+      const amounts = latest && tableRun.warningSeen && inputs.every(dose => dose === 0)
+        ? [latest.h2Left, latest.o2Left] : inputs;
+      animateMolecules = chamberMoleculeView(overlay, amounts, width, height, clock);
+    }
+    crop.append(visual, overlay);
+    const condenserView = id === "condenser" ? condenserMoleculeView(crop, overlay, clock) : null;
+    if (id === "beaker") prepareWetBeaker(crop, overlay, clock);
+    const beakerView = id === "beaker" ? beakerMoleculeView(crop, overlay, width, height, clock) : null;
+    if (id === "beaker" && !beakerView) overlay.append(element("p", "", "No water collected yet."));
+    let reacting = false;
+    if (id === "chamber") {
+      const ignition = button("", "table-spot chamber-ignition");
+      ignition.id = "ignite-chamber";
+      ignition.setAttribute("aria-label", "Ignite virtual chamber with Matches");
+      ignition.ondragover = event => {
+        if (!isMatchStack(dragging)) return;
+        event.preventDefault();
+        const ready = dialog.open && !reacting && !ignitionBlocker();
+        event.dataTransfer.dropEffect = ready ? "move" : "none";
+        ignition.classList.toggle("return-target", ready);
+      };
+      ignition.ondragleave = () => ignition.classList.remove("return-target");
+      function ignite(key) {
+        if (!dialog.open || !dialog.isConnected || reacting || !isMatchStack(key)) return;
+        const blocked = ignitionBlocker();
+        if (blocked) {
+          announce(blocked);
+          return;
+        }
+        returning = null;
+        dragging = null;
+        reacting = true;
+        if (clock.paused) pause.click();
+        animateMolecules.setVisible(false);
+        runModel(dialog, trial => {
+          if (!dialog.open || !dialog.isConnected) {
+            updateTable();
+            return;
+          }
+          renderActivity(false, true);
+          overlay.hidden = false;
+          toggle.setAttribute("aria-pressed", "true");
+          toggle.focus();
+          animateMolecules.react(trial);
+        });
+      }
+      ignition.ondrop = event => {
+        event.preventDefault();
+        ignition.classList.remove("return-target");
+        ignite(dragging);
+      };
+      ignition.onclick = () => {
+        if (isMatchStack(returning)) ignite(returning);
+        else announce("Drag Matches from the Backpack onto the glass.");
+      };
+      crop.append(ignition);
+    }
+
+    const toggle = action("Molecule view", () => {
+      overlay.hidden = !overlay.hidden;
+      animateMolecules?.setVisible(!overlay.hidden);
+      condenserView?.setVisible(!overlay.hidden);
+      beakerView?.setVisible(!overlay.hidden);
+      toggle.setAttribute("aria-pressed", String(!overlay.hidden));
+    });
+    toggle.setAttribute("aria-pressed", "false");
+    const controls = element("div", "observation-controls");
+    const pause = action("", () => {
+      clock.toggle();
+      updatePlaybackButton();
+    });
+    pause.classList.add("observation-playback");
+    const playbackIcon = element("span", "observation-playback-icon");
+    playbackIcon.setAttribute("aria-hidden", "true");
+    pause.append(playbackIcon);
+    function updatePlaybackButton() {
+      const label = clock.paused ? "Play animation" : "Pause animation";
+      pause.setAttribute("aria-label", label);
+      pause.title = label;
+      pause.classList.toggle("is-paused", clock.paused);
+    }
+    updatePlaybackButton();
+    controls.append(toggle, pause, element("span", "", "1 symbol = 0.005 mol"));
+    const viewport = id === "beaker" ? element("div", "beaker-detail-viewport") : crop;
+    if (viewport !== crop) viewport.append(crop);
+    dialog.append(header, viewport, controls);
+    activity.append(dialog);
+    dialog.show();
+    condenserView?.start?.();
+    close.focus();
+  }
 
   if (phase === "Experiment") for (const [target, label] of placementTargets) {
-    if ((target === "clamp" && pieces.clamp) ||
+    if ((canSetDose && target === "beaker") || (target === "clamp" && pieces.clamp) ||
         (target === "condenser" && (!pieces.clamp || pieces.condenser))) continue;
     const cartridge = canSetDose && (target === "left" || target === "right");
     const gas = pieces[target] === "hydrogen-cartridge" ? "hydrogen" : "oxygen";
@@ -514,40 +1148,26 @@ function tableScene() {
   }
 
   const blocked = Boolean(pieces.inlet && pieces.connector && !coolingReady());
-  if (phase === "Experiment") {
+  if (canSetDose) {
     const chamber = button("", "table-spot spot-chamber");
-    chamber.id = "ignite-chamber";
-    chamber.title = "Virtual chamber";
-    chamber.setAttribute("aria-label", "Virtual chamber");
-    chamber.ondragover = event => {
-      if (!isMatchStack(dragging)) return;
-      event.preventDefault();
-      const blocked = ignitionBlocker();
-      event.dataTransfer.dropEffect = blocked ? "none" : "move";
-      chamber.classList.toggle("return-target", !blocked);
-    };
-    chamber.ondragleave = () => chamber.classList.remove("return-target");
-    function ignite(key) {
-      if (!isMatchStack(key)) return;
-      const blocked = ignitionBlocker();
-      if (blocked) {
-        announce(blocked);
-        return;
-      }
-      returning = null;
-      dragging = null;
-      runModel();
-    }
-    chamber.ondrop = event => {
-      event.preventDefault();
-      chamber.classList.remove("return-target");
-      ignite(dragging);
-    };
+    chamber.id = "inspect-chamber";
+    chamber.title = "Inspect virtual chamber";
+    chamber.setAttribute("aria-label", chamber.title);
+    chamber.setAttribute("aria-haspopup", "dialog");
     chamber.onclick = () => {
-      if (isMatchStack(returning)) ignite(returning);
-      else announce("Drag Matches from the Backpack onto the virtual chamber.");
+      if (!get("equipment-observation")?.open) inspectEquipment("chamber");
     };
     bench.append(chamber);
+    for (const id of ["condenser", "beaker"]) {
+      const spot = button("", "table-spot spot-inspect-" + id);
+      spot.title = "Inspect " + observations[id][0].toLowerCase();
+      spot.setAttribute("aria-label", spot.title);
+      spot.setAttribute("aria-haspopup", "dialog");
+      spot.onclick = () => {
+        if (!get("equipment-observation")?.open) inspectEquipment(id);
+      };
+      bench.append(spot);
+    }
   }
 
   const tap = workAction(tableRun.tap ? "Close tap" : "Open tap", "table-tap", () => {
@@ -591,6 +1211,10 @@ function notebookField(label, value, onInput) {
   return field;
 }
 
+function trialKey(inputs) {
+  return inputs.join(":");
+}
+
 function trialRows() {
   if (!tableRun.notebookRows) {
     tableRun.notebookRows = presets.map((amounts, index) => ({
@@ -603,7 +1227,28 @@ function trialRows() {
       if (row) Object.assign(row, entry);
       else tableRun.notebookRows.push(entry);
     }
-    tableRun.selectedRow = Math.max(0, tableRun.notebookRows.findIndex(row => row.trialIndex === undefined));
+  }
+  const rows = tableRun.notebookRows;
+  const selected = rows[tableRun.selectedRow];
+  const unique = new Map();
+  for (const row of rows) {
+    const key = trialKey(row.inputs);
+    const existing = unique.get(key);
+    if (!existing) {
+      unique.set(key, row);
+      continue;
+    }
+    const primary = (row.trialIndex ?? -1) > (existing.trialIndex ?? -1) ? row : existing;
+    const other = primary === row ? existing : row;
+    primary.preset ||= other.preset;
+    primary.prediction ||= other.prediction;
+    primary.observations = [...new Set([primary.observations, other.observations].filter(Boolean))].join("\n\n");
+    if (other.observed) primary.observed = other.observed.map((value, index) => primary.observed?.[index] || value);
+    unique.set(key, primary);
+  }
+  if (unique.size !== rows.length) {
+    tableRun.notebookRows = [...unique.values()];
+    tableRun.selectedRow = selected ? tableRun.notebookRows.indexOf(unique.get(trialKey(selected.inputs))) : null;
   }
   for (const row of tableRun.notebookRows) {
     if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].entered = row;
@@ -618,23 +1263,11 @@ function combinedTrialNotes(rows) {
 
 function currentTrialRow() {
   const rows = trialRows();
-  return rows[tableRun.selectedRow ?? 0];
+  return rows[tableRun.selectedRow];
 }
 
-function doseControl(label, row, index) {
-  const select = element("select");
-  select.setAttribute("aria-label", label);
-  for (let dose = 1; dose <= 10; dose++) {
-    const option = element("option", "", mol(dose));
-    option.value = dose;
-    select.append(option);
-  }
-  select.value = row.inputs[index];
-  select.onchange = () => {
-    row.inputs[index] = Number(select.value);
-    writeTableData(tableRunKey, tableRun);
-  };
-  return select;
+function cartridgeInputs() {
+  return currentTrialRow()?.inputs ?? tableRun.pendingInputs ?? [0, 0];
 }
 
 function formatTrial(trial) {
@@ -644,7 +1277,6 @@ function formatTrial(trial) {
 function renderNotebook() {
   const notebook = element("div", "table-notebook");
   const rows = trialRows();
-  const selected = tableRun.selectedRow ?? 0;
   const panel = element("div", "notebook-scroll");
 
   function makeTable(title, columns, cellsFor) {
@@ -677,19 +1309,13 @@ function renderNotebook() {
     return scroll;
   }
 
-  panel.append(makeTable("Predictions", ["Trial", "H₂", "O₂", "Your prediction", "Use for next run"], (row, index) => {
-    const editable = phase === "Experiment" && !row.preset && row.trialIndex === undefined;
-    const inputs = row.inputs.map((dose, gas) => editable
-      ? doseControl((gas ? "Oxygen" : "Hydrogen") + " for trial " + (index + 1), row, gas) : mol(dose));
-    const use = workAction(index === selected ? "Selected" : "Select", "select-row-" + index, () => {
-      tableRun.selectedRow = index;
-      updateTable("select-row-" + index);
-    }, phase !== "Experiment" || row.trialIndex !== undefined || index === selected);
-    return [...inputs, notebookField("Prediction " + (index + 1), row.prediction, value => {
+  panel.append(makeTable("Predictions", ["Trial", "H₂", "O₂", "Your prediction"], (row, index) => [
+    ...row.inputs.map(mol),
+    notebookField("Prediction " + (index + 1), row.prediction, value => {
       row.prediction = value;
       if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].prediction = value;
-    }), use];
-  }));
+    })
+  ]));
   panel.append(makeTable("Observations", ["Trial", "H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"], (row, index) => {
     const numbers = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
     row.observed ??= numbers.map(() => "");
@@ -723,11 +1349,6 @@ function renderNotebook() {
   const noteActions = element("div", "table-actions");
   noteActions.append(saveNotes, noteStatus);
   notebook.append(panel);
-  if (phase === "Experiment") notebook.append(workAction("Add custom trial", "add-notebook-row", () => {
-    rows.push({inputs: [2, 1], prediction: ""});
-    tableRun.selectedRow = rows.length - 1;
-    updateTable("add-notebook-row");
-  }));
   notebook.append(notes, noteActions);
   return notebook;
 }
@@ -758,7 +1379,8 @@ function archivedNotebookRun(run) {
   const content = element("div");
   const trials = Array.isArray(run) ? run : run.trials;
   const log = element("ol");
-  for (const trial of trials) {
+  const uniqueTrials = new Map(trials.map(trial => [trialKey([trial.h2, trial.o2]), trial]));
+  for (const trial of uniqueTrials.values()) {
     const row = element("li");
     row.append(element("strong", "", mol(trial.h2) + " H₂ + " + mol(trial.o2) + " O₂"),
       element("p", "", formatTrial(trial)),
@@ -779,7 +1401,7 @@ const reactionSound = new Audio(tableArt + "freesound_community-explosion-42132.
 reactionSound.preload = "auto";
 reactionSound.volume = 0.45;
 
-function showReactionWarning() {
+function showReactionWarning(onContinue) {
   const warning = get("reaction-warning");
   warning.replaceChildren();
   warning.hidden = false;
@@ -838,39 +1460,49 @@ function showReactionWarning() {
       activity.inert = false;
       get("lab-controls").inert = false;
       backpack.inert = false;
-      updateTable("show-collection");
+      if (typeof onContinue === "function") {
+        writeTableData(tableRunKey, tableRun);
+        onContinue();
+      } else updateTable();
     }, true);
     warning.append(proceed);
     proceed.focus();
   }
 }
 
-function runModel() {
-  if (ignitionBlocker()) return;
+function runModel(chamberDialog, onReaction) {
+  if (!chamberDialog?.open || !chamberDialog.isConnected || ignitionBlocker()) return;
   const row = currentTrialRow();
-  if (!row || row.trialIndex !== undefined) return;
+  if (!row) return;
   const [h2, o2] = row.inputs;
   row.trialIndex = tableRun.trials.length;
-  tableRun.trials.push({ h2, o2, ...modelTrial(h2, o2), prediction: row.prediction, entered: row });
-  const next = trialRows().findIndex(candidate => candidate.trialIndex === undefined);
-  if (next !== -1) tableRun.selectedRow = next;
+  const trial = { h2, o2, ...modelTrial(h2, o2), prediction: row.prediction, entered: row };
+  tableRun.trials.push(trial);
+  tableRun.apparatusCleared = false;
+  tableRun.selectedRow = null;
+  tableRun.pendingInputs = [0, 0];
   tableRun.resultView = "";
   writeTableData(tableRunKey, tableRun);
   // Save the result before the warning so a refresh can reopen it without duplicating the trial.
-  if (!tableRun.warningSeen) showReactionWarning();
-  else updateTable("show-collection");
+  function startReaction() {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const firstArrival = Date.now() + (reducedMotion ? 0 : 2300 + waterExitRoute(105, 200).duration);
+    trial.condenserArrivals = Array.from({length: Math.round(trial.water * 2)}, (_, index) => firstArrival + index * 110);
+    writeTableData(tableRunKey, tableRun);
+    onReaction(trial);
+  }
+  if (!tableRun.warningSeen) showReactionWarning(startReaction);
+  else startReaction();
 }
 
 function renderResult(trial) {
   const view = element("div", "trial-result");
   view.append(element("p", "", formatTrial(trial)));
   const actions = element("div", "table-actions");
-  for (const [id, label, mode] of [["show-collection", "Show collection", "collection"], ["show-molecules", "Replay molecules", "molecules"]]) {
-    actions.append(workAction(label, id, () => {
-      tableRun.resultView = mode;
-      updateTable(id);
-    }));
-  }
+  actions.append(workAction("Replay molecules", "show-molecules", () => {
+    tableRun.resultView = "molecules";
+    updateTable("show-molecules");
+  }));
   view.append(actions);
   if (tableRun.resultView === "molecules") {
     const reaction = element("div", "molecule-replay");
@@ -885,9 +1517,8 @@ function renderResult(trial) {
       }
       reaction.append(group);
     }
-    view.append(reaction, element("p", "", "One reaction group is shown. The totals above include the whole trial."));
+    view.append(reaction, element("p", "", "One reaction group is shown."));
   }
-  if (tableRun.resultView) view.append(element("p", "", "Water vapor condenses and collects in the beaker. The leftover gases are shown in the trial totals."));
   return view;
 }
 
@@ -971,10 +1602,22 @@ function renderExperimentTable() {
   if (phase === "Experiment") {
     const hasPlacement = Object.keys(tableRun.pieces).length > 0;
     workspace.append(element("p", "", "Drag your equipment from the Backpack onto the table. Click the faucet lever to control the water."));
+    if (hasPlacement || tableRun.tap) workspace.append(workAction("Reset experiment", "reset-experiment", () => {
+      tableRun.tap = false;
+      tableRun.selectedRow = null;
+      tableRun.pendingInputs = [0, 0];
+      tableRun.apparatusCleared = true;
+      tableRun.resultView = "";
+      tablePanels.cartridge = null;
+      updateTable("reset-experiment");
+      announce("Gas amounts reset to 0.00 mol. Apparatus emptied and faucet turned off.");
+    }));
     if (hasPlacement || tableRun.tap) workspace.append(workAction("Clear table layout", "clear-table-layout", () => {
       returnTableEquipment();
       tableRun.pieces = {};
       tableRun.tap = false;
+      tableRun.selectedRow = null;
+      tableRun.pendingInputs = [0, 0];
       tablePanels.cartridge = null;
       tableRun.resultView = "";
       updateTable("table-tap");
@@ -989,8 +1632,9 @@ function renderExperimentTable() {
   const latest = tableRun.trials.at(-1);
   const waitingForWarning = latest && !tableRun.warningSeen;
   const next = currentTrialRow();
-  if (!waitingForWarning && next.trialIndex === undefined) {
-    workspace.append(element("p", "", "Next trial · " + mol(next.inputs[0]) + " H₂ + " + mol(next.inputs[1]) + " O₂"));
+  if (!waitingForWarning) {
+    const [h2, o2] = next?.inputs ?? cartridgeInputs();
+    workspace.append(element("p", "", "Next trial · " + mol(h2) + " H₂ + " + mol(o2) + " O₂"));
   }
   const trials = element("div", "table-actions");
   if (waitingForWarning) trials.append(workAction("View safety warning", "run-model", showReactionWarning, false, true));
@@ -999,6 +1643,6 @@ function renderExperimentTable() {
     updateTable("table-tap");
   }, !latest || waitingForWarning));
   workspace.append(trials);
-  if (latest && !waitingForWarning) workspace.append(renderResult(latest));
+  if (currentApparatusTrial() && !waitingForWarning) workspace.append(renderResult(latest));
   return layout;
 }
