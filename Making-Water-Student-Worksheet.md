@@ -36,7 +36,7 @@ The coefficients show the ratio of molecules **consumed and produced**. The symb
 5. With cooling water circulating, click the **virtual chamber** to open its close-up. Drag **Matches** from the **Backpack** onto the glass inside that window and release. The cartridge amounts reset to zero after the trial. Use **Continue to results** if it appears. Select **Replay molecules** to see one representative reaction group, then click the **beaker** on the table to watch water collect.
 6. Use the trial’s numerical results to record the amounts of water formed and each gas left over in the Notebook’s **Observations** table. To find the amount of each gas that reacted, subtract the amount left over from its starting amount. Use **Notes** below the table to describe what you saw in the collection view.
 7. For Trial 2, use the second suggested mixture, **0.04 mol H₂ + 0.01 mol O₂**. Predict the outcome, set both amounts with the cartridge knobs, then repeat the match drag and record the results. Try a custom mixture with the knobs if time allows.
-8. Use **Reset experiment** to empty the apparatus and return both gas amounts to zero while keeping the setup and Notebook entries. Turn the faucet back on before the next trial. Select **Finish experiment** and follow the **Cleanup** instructions. Select **Return to lab** to save the completed Notebook.
+8. Use **Reset experiment** to empty the apparatus and return both gas amounts to zero while keeping the setup and Notebook entries. Turn the faucet back on before the next trial. After the final trial, use both **Reset experiment** and **Clear table layout**, then select **Finish experiment** to save the Notebook automatically. Follow the **Cleanup** instructions and select **Return to lab**.
 
 ### Predictions
 

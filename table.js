@@ -63,6 +63,7 @@ function moveToTable(piece, value, stack) {
   tableEquipment ??= {};
   tableEquipment[piece] = {value, stack: {...stack, count: 1}};
   tableRun.pieces[piece] = value;
+  tableRun.layoutCleared = false;
   if (--stack.count === 0) inventory.splice(inventory.indexOf(stack), 1);
 }
 
@@ -134,7 +135,7 @@ function tableInstructions(stage) {
       ["Start the virtual reaction", "With cooling water circulating, open the virtual chamber close-up and drag Matches from the Backpack onto the glass inside that window. The matchbox stays in your Backpack."],
       ["Review the results", "Inspect the beaker to watch water collect, or select Replay molecules in the results. Record the water formed and gases left over in the Notebook’s Observations table."],
       ["Reset experiment", "Empty the apparatus and set both gas amounts to zero. Your setup and Notebook entries stay in place. Turn the faucet back on before the next trial."],
-      ["Finish experiment", "Try more combinations or select Finish experiment to begin Cleanup."]
+      ["Finish experiment", "After your final trial, use Reset experiment and Clear table layout. Then select Finish experiment to begin Cleanup."]
     ]]
   ];
   for (const [heading, steps] of sections) {
@@ -1522,6 +1523,30 @@ function renderResult(trial) {
   return view;
 }
 
+function saveFinishedNotebook() {
+  const id = activeExperiment.id;
+  const completedAt = tableRun.notebookSavedAt ??= new Date().toISOString();
+  const runs = tableArchive[id] ?? [];
+  const rows = trialRows();
+  const snapshot = structuredClone({
+    completedAt,
+    trials: tableRun.trials,
+    notes: tableRun.notes ?? combinedTrialNotes(rows)
+  });
+  const existing = runs.findIndex(run => run.completedAt === completedAt);
+  const updatedRuns = [...runs];
+  if (existing === -1) updatedRuns.push(snapshot);
+  else updatedRuns[existing] = snapshot;
+  const updatedArchive = {...tableArchive, [id]: updatedRuns};
+  if (!writeTableData(tableArchiveKey, updatedArchive)) {
+    announce("The Notebook could not be saved in this browser.");
+    return false;
+  }
+  tableArchive = updatedArchive;
+  writeTableData(tableRunKey, tableRun);
+  return true;
+}
+
 function cleanupControls(workspace) {
   const controls = element("div", "table-actions");
   const readyToRinse = !tableRun.tap && tableRun.reset;
@@ -1543,13 +1568,7 @@ function cleanupControls(workspace) {
       updateTable("finish-cleanup");
     }, !tableRun.rinsed.beaker || !tableRun.rinsed.condenser || tableRun.returned),
     workAction("Return to lab", "finish-cleanup", () => {
-      const id = activeExperiment.id;
-      (tableArchive[id] ??= []).push({
-        completedAt: new Date().toISOString(),
-        trials: tableRun.trials,
-        notes: tableRun.notes ?? combinedTrialNotes(trialRows())
-      });
-      writeTableData(tableArchiveKey, tableArchive);
+      if (!saveFinishedNotebook()) return;
       setActiveExperiment(null);
       closeActivity();
       announce("Experiment completed. The notebook was saved.");
@@ -1602,7 +1621,8 @@ function renderExperimentTable() {
   if (phase === "Experiment") {
     const hasPlacement = Object.keys(tableRun.pieces).length > 0;
     workspace.append(element("p", "", "Drag your equipment from the Backpack onto the table. Click the faucet lever to control the water."));
-    if (hasPlacement || tableRun.tap) workspace.append(workAction("Reset experiment", "reset-experiment", () => {
+    const layoutActions = element("div", "table-actions");
+    if (hasPlacement || tableRun.tap || tableRun.trials.length) layoutActions.append(workAction("Reset experiment", "reset-experiment", () => {
       tableRun.tap = false;
       tableRun.selectedRow = null;
       tableRun.pendingInputs = [0, 0];
@@ -1612,9 +1632,10 @@ function renderExperimentTable() {
       updateTable("reset-experiment");
       announce("Gas amounts reset to 0.00 mol. Apparatus emptied and faucet turned off.");
     }));
-    if (hasPlacement || tableRun.tap) workspace.append(workAction("Clear table layout", "clear-table-layout", () => {
+    if (hasPlacement || tableRun.tap || tableRun.trials.length) layoutActions.append(workAction("Clear table layout", "clear-table-layout", () => {
       returnTableEquipment();
       tableRun.pieces = {};
+      tableRun.layoutCleared = true;
       tableRun.tap = false;
       tableRun.selectedRow = null;
       tableRun.pendingInputs = [0, 0];
@@ -1623,6 +1644,7 @@ function renderExperimentTable() {
       updateTable("table-tap");
       announce("Table cleared. Placed equipment returned to the Backpack.");
     }));
+    if (layoutActions.childElementCount) workspace.append(layoutActions);
   }
   if (phase === "Cleanup") {
     cleanupControls(workspace);
@@ -1631,18 +1653,20 @@ function renderExperimentTable() {
   if (!equipmentReady) workspace.append(sectionWithHeading("Still needed", checklist(requirements.filter(entry => remainingQuantity(entry) > 0))));
   const latest = tableRun.trials.at(-1);
   const waitingForWarning = latest && !tableRun.warningSeen;
-  const next = currentTrialRow();
-  if (!waitingForWarning) {
-    const [h2, o2] = next?.inputs ?? cartridgeInputs();
-    workspace.append(element("p", "", "Next trial · " + mol(h2) + " H₂ + " + mol(o2) + " O₂"));
+  const finishControls = element("div", "table-actions");
+  if (waitingForWarning) finishControls.append(workAction("View safety warning", "run-model", showReactionWarning, false, true));
+  if (latest && !waitingForWarning) workspace.append(renderResult(latest));
+  const finishReady = latest && !waitingForWarning && tableRun.apparatusCleared &&
+    tableRun.layoutCleared && !tableRun.tap && !Object.keys(tableRun.pieces).length;
+  if (latest && !waitingForWarning && !finishReady) {
+    workspace.append(element("p", "", "Reset the experiment and clear the table layout to finish."));
   }
-  const trials = element("div", "table-actions");
-  if (waitingForWarning) trials.append(workAction("View safety warning", "run-model", showReactionWarning, false, true));
-  trials.append(workAction("Finish experiment", "finish-experiment", () => {
+  finishControls.append(workAction("Finish experiment", "finish-experiment", () => {
+    if (!saveFinishedNotebook()) return;
     setActiveExperiment(activeExperiment.id, "Cleanup");
     updateTable("table-tap");
-  }, !latest || waitingForWarning));
-  workspace.append(trials);
-  if (currentApparatusTrial() && !waitingForWarning) workspace.append(renderResult(latest));
+    announce("Notebook saved. Cleanup is ready.");
+  }, !finishReady));
+  workspace.append(finishControls);
   return layout;
 }

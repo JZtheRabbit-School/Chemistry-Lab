@@ -328,6 +328,12 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Integrated the approved molecule preview, including equipment close-ups, playback controls, manual cartridge input, and the experiment reset.
 
+## 2026-12-12 — Finish controls on the official table
+
+- Removed the next-trial readout, spaced the table controls, and moved Finish experiment below the results. Finishing now requires resetting the experiment and clearing the table layout.
+
+- Saved the Notebook automatically when Finish experiment starts Cleanup. Returning to the lab updates the same saved run.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.
