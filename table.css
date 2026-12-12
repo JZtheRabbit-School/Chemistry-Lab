@@ -212,3 +212,16 @@
 .spot-chamber:hover { border-color: transparent; background: transparent; }
 .spot-chamber.return-target { border-color: #27739b; background: #a4dbf34d; }
 .match-drag-image { position: fixed; top: 0; left: 0; z-index: 20; pointer-events: none; }
+
+.notebook-notes { margin-block: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+label.notebook-notes { font-weight: 700; }
+label.notebook-notes textarea { margin-top: 4px; font-weight: 400; }
+
+#notebook-shortcut { margin-inline-start: auto; }
+.notebook-history-group, .notebook-history-run { margin-block: 8px; }
+.notebook-history-run { margin-inline-start: 16px; }
+.notebook-history-group > summary, .notebook-history-run > summary {
+  cursor: pointer;
+  padding-block: 6px;
+  font-weight: 650;
+}

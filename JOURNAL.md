@@ -217,6 +217,21 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Added a three-second pause after the final warning segment before showing Continue to results.
 
+## 2026-12-10 — Experiment instructions and notebook
+
+- Grouped cooling under table assembly, pointed students to the Notebook for observations, and removed the advance mention of the warning.
+- Replaced per-trial note fields with one Notes section per run while preserving old notes in active and archived notebooks.
+
+## 2026-12-11 — Update student worksheet
+
+- Matched the worksheet to the current lab setup, cartridge knobs, match drag, Notebook, and cleanup. Updated the trial tables to use moles.
+
+## 2026-12-11 — Notebook history
+
+- Added a Save notes button and a main-screen Notebook that groups completed runs by experiment and shows the newest completion dates first. Older records retain their notes and show when a date is unavailable.
+
+- Moved Add custom trial below the trial tables and above the Notes section.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.

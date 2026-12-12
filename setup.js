@@ -450,7 +450,7 @@ function renderActivity(navigate) {
     experiments: "Experiments", full: activeExperiment && experiments.find(entry => entry.id === activeExperiment.id).name,
     instructions: phase + " instructions", safety: "Safety", table: "Table",
     fixture: fixtures[fixtureId]?.[0], "safety-handout": "Lab safety handout", "end-experiment": "End experiment?",
-    "completed-notebook": "Completed experiment notebook"
+    "completed-notebook": "Completed experiment notebook", "notebook-history": "Lab notebook"
   };
   get("activity-title").textContent = titles[activityView];
   get("activity-back").hidden = !get("equipment").hidden ||
@@ -458,7 +458,7 @@ function renderActivity(navigate) {
   const scroll = navigate ? 0 : activityContent.scrollTop;
   let content;
   if (activityView === "experiments") content = experimentPicker();
-  else if (activityView === "completed-notebook") content = archivedNotebook();
+  else if (["completed-notebook", "notebook-history"].includes(activityView)) content = archivedNotebook();
   else if (activityView === "end-experiment") content = endExperimentScreen();
   else if (activityView === "safety") content = safetyScreen();
   else if (activityView === "safety-handout") content = safetyHandoutScreen();
@@ -499,7 +499,9 @@ function closeActivity() {
   get("equipment").inert = false;
   get("lab-controls").inert = false;
   get("wear-controls").inert = false;
-  get("notebook-shortcut").hidden = true;
+  const notebook = get("notebook-shortcut");
+  notebook.hidden = false;
+  notebook.removeAttribute("aria-expanded");
   get("instructions-shortcut").removeAttribute("aria-expanded");
   activityOpener?.focus();
 }
@@ -514,6 +516,7 @@ for (const key of ["instructions", "notebook"]) {
       renderActivity(false);
       event.currentTarget.focus();
     } else if (key === "instructions") showActivity("instructions", event.currentTarget);
+    else if (activity.hidden) showActivity("notebook-history", event.currentTarget);
   };
 }
 get("activity-back").onclick = () => showActivity(activityView === "safety-handout" ? "safety" : "experiments");

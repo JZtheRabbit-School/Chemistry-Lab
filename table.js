@@ -40,7 +40,8 @@ function readTableData(key, fallback) {
 }
 
 function writeTableData(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { return false; }
 }
 
 function resetTableRun() {
@@ -122,17 +123,15 @@ function tableInstructions(stage) {
   ] : [
     ["Assemble the virtual table", [
       ["Drag equipment from the Backpack", "Either cartridge fits either dock. Place the beaker at the collection spot."],
-      ["Stand → clamp → Liebig condenser", "Drop the clamp onto the stand, then drop the condenser directly onto the clamp jaws."]
-    ]],
-    ["Set up cooling", [
+      ["Stand → clamp → Liebig condenser", "Drop the clamp onto the stand, then drop the condenser directly onto the clamp jaws."],
       ["Attach the two hoses", "Place the inlet hose at either available end, the faucet connector or the condenser. Place the return hose after the condenser is mounted."],
       ["Click the faucet lever", "With both hoses connected, the condenser jacket turns light blue. Close the tap before moving any cooling parts."]
     ]],
     ["Run a trial", [
       ["Set gas inputs", "After assembling the table, click either cartridge. The left arrow decreases its amount by 0.01 mol and the right arrow increases it by 0.01 mol. Each gas can be set from 0.01 to 0.10 mol."],
       ["Notebook → Predictions", "Select a preset to load its starting amounts. Turning a knob while a preset is selected creates a custom trial. Record your prediction, then close the panels."],
-      ["Start the virtual reaction", "With cooling water circulating, drag Matches from the Backpack onto the virtual chamber. The matchbox stays in your Backpack. The first successful trial of each experiment run shows the explosion and blackout warning."],
-      ["Review the results", "View the collection or replay the molecules. Record the water formed and gases left over in Observations."],
+      ["Start the virtual reaction", "With cooling water circulating, drag Matches from the Backpack onto the virtual chamber. The matchbox stays in your Backpack."],
+      ["Review the results", "View the collection or replay the molecules. Record the water formed and gases left over in the Notebook’s Observations table."],
       ["Finish experiment", "Try more combinations or select Finish experiment to begin Cleanup."]
     ]]
   ];
@@ -260,7 +259,7 @@ function turnCartridge(index, step) {
   if (row.preset || row.trialIndex !== undefined) {
     const rows = trialRows();
     tableRun.selectedRow = rows.length;
-    rows.push({inputs: [...row.inputs], prediction: "", observations: ""});
+    rows.push({inputs: [...row.inputs], prediction: ""});
   }
   currentTrialRow().inputs[index] = dose;
   updateTable(step < 0 ? "dose-decrease" : "dose-increase");
@@ -595,7 +594,7 @@ function notebookField(label, value, onInput) {
 function trialRows() {
   if (!tableRun.notebookRows) {
     tableRun.notebookRows = presets.map((amounts, index) => ({
-      inputs: [...amounts], prediction: index === 0 ? tableRun.prediction : "", observations: "", preset: true
+      inputs: [...amounts], prediction: index === 0 ? tableRun.prediction : "", preset: true
     }));
     for (const [index, trial] of tableRun.trials.entries()) {
       const row = tableRun.notebookRows.find(candidate => candidate.trialIndex === undefined &&
@@ -610,6 +609,11 @@ function trialRows() {
     if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].entered = row;
   }
   return tableRun.notebookRows;
+}
+
+function combinedTrialNotes(rows) {
+  return rows.map((row, index) => row.observations?.trim() &&
+    "Trial " + (index + 1) + ": " + row.observations).filter(Boolean).join("\n\n");
 }
 
 function currentTrialRow() {
@@ -686,7 +690,7 @@ function renderNotebook() {
       if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].prediction = value;
     }), use];
   }));
-  panel.append(makeTable("Observations", ["Trial", "H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left", "Notes"], (row, index) => {
+  panel.append(makeTable("Observations", ["Trial", "H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"], (row, index) => {
     const numbers = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
     row.observed ??= numbers.map(() => "");
     const cells = numbers.map((name, i) => {
@@ -700,39 +704,74 @@ function renderNotebook() {
       input.oninput = () => { row.observed[i] = input.value; writeTableData(tableRunKey, tableRun); };
       return input;
     });
-    return [...cells, notebookField("Notes " + (index + 1), row.observations, value => {
-      row.observations = value;
-      if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].observations = value;
-    })];
+    return cells;
   }));
+  const notes = notebookField("Notes", tableRun.notes ?? combinedTrialNotes(rows), value => {
+    tableRun.notes = value;
+  });
+  notes.classList.add("notebook-notes");
+  notes.lastElementChild.rows = 4;
+  notes.lastElementChild.removeAttribute("maxlength");
+  const noteStatus = element("span");
+  noteStatus.setAttribute("role", "status");
+  const saveNotes = workAction("Save notes", "save-notebook-notes", () => {
+    tableRun.notes = notes.lastElementChild.value;
+    noteStatus.textContent = writeTableData(tableRunKey, tableRun)
+      ? "Notes saved." : "Notes could not be saved in this browser.";
+  });
+  notes.addEventListener("input", () => { noteStatus.textContent = ""; });
+  const noteActions = element("div", "table-actions");
+  noteActions.append(saveNotes, noteStatus);
   notebook.append(panel);
   if (phase === "Experiment") notebook.append(workAction("Add custom trial", "add-notebook-row", () => {
-    rows.push({inputs: [2, 1], prediction: "", observations: ""});
+    rows.push({inputs: [2, 1], prediction: ""});
     tableRun.selectedRow = rows.length - 1;
     updateTable("add-notebook-row");
   }));
+  notebook.append(notes, noteActions);
   return notebook;
 }
 
 function archivedNotebook() {
   const content = element("div", "safety-handout");
-  for (const [index, trials] of (tableArchive["making-water"] ?? []).entries()) {
-    const log = element("ol");
-    for (const trial of trials) {
-      const row = element("li");
-      row.append(element("strong", "", mol(trial.h2) + " H₂ + " + mol(trial.o2) + " O₂"),
-        element("p", "", formatTrial(trial)),
-        element("p", "", "Prediction: " + (trial.prediction || "—")),
-        element("p", "", "Observations: " + (trial.observations || "—")));
-      if (trial.entered?.observed?.some(Boolean)) {
-        const labels = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
-        row.append(element("p", "", "Recorded amounts: " + trial.entered.observed
-          .map((value, index) => value && labels[index] + " " + value).filter(Boolean).join(" · ")));
-      }
-      log.append(row);
+  const dateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: "long", timeStyle: "short"});
+  for (const experiment of experiments) {
+    const runs = tableArchive[experiment.id] ?? [];
+    if (!runs.length) continue;
+    const group = element("details", "notebook-history-group");
+    group.append(element("summary", "", experiment.name + " (" + runs.length + ")"));
+    const ordered = runs.map((run, index) => ({run, index, timestamp: Date.parse(run.completedAt) || 0}))
+      .sort((a, b) => b.timestamp - a.timestamp || b.index - a.index);
+    for (const {run, index, timestamp} of ordered) {
+      const completed = element("details", "notebook-history-run");
+      const date = timestamp ? dateFormat.format(timestamp) : "Date unavailable";
+      completed.append(element("summary", "", "Run " + (index + 1) + " — " + date), archivedNotebookRun(run));
+      group.append(completed);
     }
-    content.append(sectionWithHeading("Completed experiment " + (index + 1), log));
+    content.append(group);
   }
+  if (!content.children.length) content.append(element("p", "", "Completed experiments and their notes will appear here."));
+  return content;
+}
+
+function archivedNotebookRun(run) {
+  const content = element("div");
+  const trials = Array.isArray(run) ? run : run.trials;
+  const log = element("ol");
+  for (const trial of trials) {
+    const row = element("li");
+    row.append(element("strong", "", mol(trial.h2) + " H₂ + " + mol(trial.o2) + " O₂"),
+      element("p", "", formatTrial(trial)),
+      element("p", "", "Prediction: " + (trial.prediction || "—")));
+    if (trial.entered?.observed?.some(Boolean)) {
+      const labels = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
+      row.append(element("p", "", "Recorded amounts: " + trial.entered.observed
+        .map((value, index) => value && labels[index] + " " + value).filter(Boolean).join(" · ")));
+    }
+    log.append(row);
+  }
+  const notes = element("p", "notebook-notes", (run.notes ?? combinedTrialNotes(trials)) || "—");
+  content.append(sectionWithHeading("Notes", notes), log);
   return content;
 }
 
@@ -812,7 +851,7 @@ function runModel() {
   if (!row || row.trialIndex !== undefined) return;
   const [h2, o2] = row.inputs;
   row.trialIndex = tableRun.trials.length;
-  tableRun.trials.push({ h2, o2, ...modelTrial(h2, o2), prediction: row.prediction, observations: row.observations, entered: row });
+  tableRun.trials.push({ h2, o2, ...modelTrial(h2, o2), prediction: row.prediction, entered: row });
   const next = trialRows().findIndex(candidate => candidate.trialIndex === undefined);
   if (next !== -1) tableRun.selectedRow = next;
   tableRun.resultView = "";
@@ -874,7 +913,11 @@ function cleanupControls(workspace) {
     }, !tableRun.rinsed.beaker || !tableRun.rinsed.condenser || tableRun.returned),
     workAction("Return to lab", "finish-cleanup", () => {
       const id = activeExperiment.id;
-      (tableArchive[id] ??= []).push(tableRun.trials);
+      (tableArchive[id] ??= []).push({
+        completedAt: new Date().toISOString(),
+        trials: tableRun.trials,
+        notes: tableRun.notes ?? combinedTrialNotes(trialRows())
+      });
       writeTableData(tableArchiveKey, tableArchive);
       setActiveExperiment(null);
       closeActivity();
