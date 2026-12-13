@@ -394,6 +394,8 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Displayed mol units consistently in saved Notebook amount cells without changing prediction text.
 
+- Trimmed the four outside corners of the room image so they match the lab page background.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.
