@@ -31,7 +31,7 @@ let tablePanels = { instructions: false, notebook: false };
 
 function newTableRun() {
   return { pieces: {}, tap: false, warningSeen: false, trials: [], pendingInputs: [0, 0], prediction: "",
-    reset: false, rinsed: {}, returned: false, resultView: "", notebookRows: null, selectedRow: null };
+    reset: false, rinsed: {}, returned: false, resultView: "", notebookRows: null, manualNotebook: true };
 }
 
 function readTableData(key, fallback) {
@@ -110,44 +110,147 @@ function updateTable(focusId) {
   if (focusId) get(focusId)?.focus();
 }
 
+const cleanupWetItems = [
+  {id: "beaker", label: "Beaker", rinse: true},
+  {id: "condenser", label: "Liebig condenser", rinse: true},
+  {id: "tubing", label: "Flexible tubing", quantity: 2},
+  {id: "connectors", label: "Straight connector"}
+];
+
+const cleanupEquipmentIds = ["matches", "ring-stand", "utility-clamp"];
+
+function cleanupSafetyIds() {
+  const apron = "lab-apron";
+  return worn.has(apron) || quantityInBackpack({id: apron}) || tableRun.cleanupReturns?.[apron]
+    ? [...safetyIds, apron] : safetyIds;
+}
+
+function cleanupComplete() {
+  return !tableRun.tap && !tableRun.sinkItem &&
+    cleanupWetItems.every(({id, quantity = 1}) => tableRun.racked?.[id] >= quantity) &&
+    [...gasIds, ...cleanupEquipmentIds, ...cleanupSafetyIds()].every(id =>
+      tableRun.cleanupReturns?.[id] && !worn.has(id));
+}
+
+function cleanupReturnCards(ids, destination) {
+  const grid = element("div", "supply-grid");
+  for (const id of ids) {
+    const entry = byId.get(id);
+    const done = Boolean(tableRun.cleanupReturns?.[id]);
+    const card = button("", "supply-card cleanup-return-card");
+    card.disabled = done;
+    card.append(artwork(entry.art), element("strong", "", entry.name),
+      element("span", "", done ? "Returned" : worn.has(id) ? "Remove before returning" : "Drop here to return"));
+    card.setAttribute("aria-label", entry.name + (done ? " returned" : " return slot"));
+    const matches = key => inventory.some(stack => stack.id === id && keyOf(stack) === key);
+    const place = key => {
+      if (!matches(key)) return announce("Select " + entry.name + " from the Backpack.");
+      if (returnOne(key, id, destination)) renderActivity(false);
+    };
+    card.onclick = () => place(returning);
+    card.ondragover = event => {
+      if (!matches(dragging)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      card.classList.add("return-target");
+    };
+    card.ondragleave = event => {
+      if (!card.contains(event.relatedTarget)) card.classList.remove("return-target");
+    };
+    card.ondrop = event => {
+      event.preventDefault();
+      card.classList.remove("return-target");
+      place(dragging);
+      dragging = null;
+    };
+    grid.append(card);
+  }
+  return grid;
+}
+
+function cleanupRackChecklist() {
+  const list = element("ul", "checklist");
+  for (const {id, label, quantity = 1} of cleanupWetItems) {
+    const racked = tableRun.racked?.[id] ?? 0;
+    const row = element("li", racked === quantity ? "done" : "");
+    const mark = element("input", "checklist-box");
+    mark.type = "checkbox";
+    mark.disabled = true;
+    mark.checked = racked === quantity;
+    const text = label + " · " + racked + " of " + quantity + " on drying rack";
+    mark.setAttribute("aria-label", text);
+    row.append(mark, element("span", "", text));
+    list.append(row);
+  }
+  for (const id of [...gasIds, ...cleanupEquipmentIds, ...cleanupSafetyIds()]) {
+    const complete = Boolean(tableRun.cleanupReturns?.[id]) && !worn.has(id);
+    const label = byId.get(id).name + " · " + (complete ? "Returned" : "Still to return");
+    const row = element("li", complete ? "done" : "");
+    const mark = element("input", "checklist-box");
+    mark.type = "checkbox";
+    mark.disabled = true;
+    mark.checked = complete;
+    mark.setAttribute("aria-label", label);
+    row.append(mark, element("span", "", label));
+    list.append(row);
+  }
+  return sectionWithHeading("Cleanup checklist", list);
+}
+
 function tableInstructions(stage) {
   const guide = element("div", "table-guide");
   const sections = stage === "Cleanup" ? [
-    ["Shut down", [
-      ["Close the tap", "Let the simulated cooling water drain to the sink."],
-      ["Reset chamber", "Clear the virtual reaction area."]
+    ["Rinse and dry", [
+      ["Open the sink close-up", "Click the sink on the Table, then turn on the faucet."],
+      ["Rinse the beaker and condenser", "Drag each item from the Backpack into the running water. Move the rinsed item directly from the sink to the drying rack."],
+      ["Put wet equipment on the drying rack", "Drag the rinsed beaker and condenser, both hoses, and the straight connector onto the rack. The hoses and connector can go straight onto the rack."],
+      ["Turn off the faucet", "Leave wet equipment on the rack to air-dry. Once dry, put it away as directed by your teacher."]
     ]],
-    ["Clean and return the equipment", [
-      ["Rinse and rack", "Rinse the beaker and condenser. Each item moves to the drying rack."],
-      ["Return to lab", "Return the remaining supplies, then select Return to lab to mark the experiment complete."]
+    ["Return dry equipment and supplies", [
+      ["Return the cartridges", "Drag hydrogen and oxygen from the Backpack into their matching slots in the Instructions."],
+      ["Return dry apparatus to Equipment", "Close the Table, open Equipment, and return matches, the stand, and the clamp to their matching cards."],
+      ["Return safety equipment to Safety", "Remove goggles, gloves, and earplugs using the lab controls. Return them and the fire extinguisher in Safety. If you took an apron, return it too."],
+      ["End the experiment", "Once the checklist is complete, use End experiment in the Experiment section."]
     ]]
   ] : [
     ["Assemble the virtual table", [
-      ["Drag equipment from the Backpack", "Either cartridge fits either dock. Place the beaker at the collection spot."],
-      ["Stand → clamp → Liebig condenser", "Drop the clamp onto the stand, then drop the condenser directly onto the clamp jaws."],
-      ["Attach the two hoses", "Place the inlet hose at either available end, the faucet connector or the condenser. Place the return hose after the condenser is mounted."],
-      ["Click the faucet lever", "With both hoses connected, the condenser jacket turns light blue. Close the tap before moving any cooling parts."]
-    ]],
+      ["Dock the gas cartridges.", "Place hydrogen and oxygen in the two docks on either side of the virtual chamber. Either cartridge fits either dock."],
+      ["Mount the Liebig condenser.", "Place the stand on the table, attach the clamp to the stand, then drop the condenser onto the clamp jaws."],
+      ["Fit the faucet connector.", "Drop the straight connector onto the faucet spout."],
+      ["Attach both hoses.", "The inlet hose connects the faucet connector to the condenser. You can attach it from either end once that end is in place. The return hose runs from the condenser to the sink. Attach it after mounting the condenser."],
+      ["Place the beaker.", "Set it beneath the condenser outlet at the collection spot."],
+      ["Start the cooling water.", "Once both hoses are connected, click the faucet lever. The hoses and condenser jacket turn light blue when water circulates. Close the faucet before moving any cooling parts."]
+    ], true],
     ["Run a trial", [
       ["Inspect the equipment", "Once the table is assembled, click the chamber, condenser, or beaker for a close-up. Use Molecule view to turn the overlay on or off."],
       ["Set gas inputs", "After assembling the table, click either cartridge. The left arrow decreases its amount by 0.01 mol and the right arrow increases it by 0.01 mol. Both cartridges start at 0.00 mol. Set each gas above zero to run a trial, up to 0.10 mol."],
-      ["Notebook → Predictions", "The first two rows give suggested gas amounts. Set both amounts with the cartridge knobs. The Notebook reuses a matching row or adds a row for a new mixture. Record your prediction, then close the panels."],
-      ["Start the virtual reaction", "With cooling water circulating, open the virtual chamber close-up and drag Matches from the Backpack onto the glass inside that window. The matchbox stays in your Backpack."],
-      ["Review the results", "Inspect the beaker to watch water collect, or select Replay molecules in the results. Record the water formed and gases left over in the Notebook’s Observations table."],
+      ["Notebook → Predictions", "The first two rows give suggested gas amounts. Set both amounts with the cartridge knobs. Use Add custom trial to record another mixture you want to study. Enter its starting amounts and your prediction, then close the panels."],
+      ["Start the virtual reaction", "With cooling water circulating, open the virtual chamber close-up and drag Matches from the Backpack onto the glass inside that window."],
+      ["Review the results", "Inspect the virtual chamber, the condenser, and the beaker to see what changed. Record the water formed and gases left over in the Notebook’s Observations table."],
       ["Reset experiment", "Empty the apparatus and set both gas amounts to zero. Your setup and Notebook entries stay in place. Turn the faucet back on before the next trial."],
-      ["Finish experiment", "After your final trial, use Reset experiment and Clear table layout. Then select Finish experiment to begin Cleanup."]
+      ["Finish experiment", "After your final trial, select Reset experiment and Clear table layout. Then select Finish experiment to begin Cleanup."]
     ]]
   ];
-  for (const [heading, steps] of sections) {
+  for (const [heading, steps, assembly] of sections) {
     const group = element("section");
     const list = element("ol");
     for (const [label, text] of steps) {
       const step = element("li");
-      step.append(element("strong", "", label), " — " + text);
+      step.append(element("strong", "", label), (assembly ? " " : " — ") + text);
       list.append(step);
     }
-    group.append(element("h3", "", heading), list);
+    group.append(element("h3", "", heading));
+    if (assembly) {
+      const intro = element("p", "", "Drag each item from the ");
+      intro.append(element("strong", "", "Backpack"), " to its matching spot on the table.");
+      group.append(intro);
+    }
+    group.append(list);
     guide.append(group);
+  }
+  if (stage === "Cleanup" && phase === "Cleanup") {
+    guide.append(sectionWithHeading("Return the gas cartridges", cleanupReturnCards(gasIds, "instructions")),
+      cleanupRackChecklist());
   }
   return sectionWithHeading(stage + " instructions", guide);
 }
@@ -247,7 +350,7 @@ function ignitionBlocker() {
   if (!["left", "right", "beaker"].every(id => tableRun.pieces[id]) ||
       !requirements.every(entry => remainingQuantity(entry) === 0))
     return "Finish setting up the virtual table and collect the required supplies.";
-  if (!currentTrialRow()) return "Set both cartridge amounts above 0.00 mol with the knobs.";
+  if (cartridgeInputs().some(dose => dose <= 0)) return "Set both cartridge amounts above 0.00 mol with the knobs.";
   return "";
 }
 
@@ -256,21 +359,12 @@ function isMatchStack(key) {
 }
 
 function turnCartridge(index, step) {
-  const row = currentTrialRow();
   const inputs = [...cartridgeInputs()];
   const dose = inputs[index] + step;
   if (dose < 0 || dose > 10) return;
   inputs[index] = dose;
-  const rows = trialRows();
-  const existing = rows.findIndex(candidate => trialKey(candidate.inputs) === trialKey(inputs));
-  if (inputs.includes(0)) {
-    tableRun.selectedRow = null;
-    tableRun.pendingInputs = inputs;
-  } else if (existing !== -1) tableRun.selectedRow = existing;
-  else if (!row || row.preset || row.trialIndex !== undefined) {
-    tableRun.selectedRow = rows.length;
-    rows.push({inputs, prediction: ""});
-  } else row.inputs = inputs;
+  tableRun.pendingInputs = inputs;
+  delete tableRun.selectedRow;
   updateTable(step < 0 ? "dose-decrease" : "dose-increase");
 }
 
@@ -554,8 +648,7 @@ function condenserMoleculeView(crop, overlay, clock) {
     return {setVisible() {}};
   }
   const arrivals = trial.condenserArrivals ?? Array.from({length: Math.round(trial.water * 2)}, (_, index) => index * 150);
-  const orderedArrivals = [...arrivals].sort((a, b) => a - b);
-  const firstArrival = orderedArrivals[0];
+  const firstArrival = Math.min(...arrivals);
   const condensation = element("img", "observation-condensation");
   condensation.src = tableArt + "condenser-condensation.png";
   condensation.alt = "Fog and water droplets inside the condenser’s inner tube";
@@ -598,11 +691,15 @@ function condenserMoleculeView(crop, overlay, clock) {
       entryTimes = [];
       if (visible) {
         const start = Math.max(clock.now(), firstArrival);
-        for (const [index, arrival] of orderedArrivals.entries()) {
-          const earliest = start + arrival - firstArrival;
-          // Keep a visible gap even at the minimum spacing, and vary it each time.
-          const spaced = index ? entryTimes[index - 1] + 650 + Math.random() * 650 : start;
-          entryTimes.push(Math.max(earliest, spaced));
+        entryTimes.push(start);
+        for (let index = 1; index < sprites.length;) {
+          // Mix visibly different gaps while leaving room for all four symbols.
+          const gaps = [.10, .17, .32].map(gap => gap + Math.random() * .035);
+          while (gaps.length && index < sprites.length) {
+            const [gap] = gaps.splice(Math.floor(Math.random() * gaps.length), 1);
+            entryTimes.push(entryTimes[index - 1] + duration * gap);
+            index++;
+          }
         }
       }
       draw();
@@ -796,6 +893,169 @@ function chamberMoleculeView(overlay, amounts, width, height, clock) {
   return {setVisible, react};
 }
 
+function openCleanupSink(opener) {
+  if (get("equipment-observation")?.open) return;
+  const dialog = element("dialog", "equipment-observation cleanup-sink-dialog");
+  dialog.id = "equipment-observation";
+  const heading = element("h3", "", "Sink and drying rack");
+  heading.id = "cleanup-sink-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  const close = button("×", "observation-close");
+  close.setAttribute("aria-label", "Close sink and drying rack");
+  close.onclick = () => dialog.close();
+  dialog.onkeydown = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    dialog.close();
+  };
+  dialog.onclose = () => {
+    dialog.remove();
+    if (dialog.restoreOpener !== false && opener.isConnected && !activity.hidden) opener.focus();
+  };
+  const header = element("div", "cartridge-header");
+  header.append(heading, close);
+  const scene = element("img", "cleanup-sink-art");
+  scene.src = tableArt + "cleanup-sink.png";
+  scene.alt = "Stainless steel sink and faucet beside an empty peg drying rack";
+  const sink = element("div", "cleanup-sink-scene");
+  const stream = element("span", "cleanup-sink-stream");
+  stream.hidden = true;
+  stream.setAttribute("aria-hidden", "true");
+  const lever = button("", "table-spot cleanup-sink-lever");
+  lever.setAttribute("aria-label", "Cleaning faucet");
+  lever.setAttribute("aria-pressed", "false");
+  lever.title = "Turn on faucet";
+  lever.onclick = () => {
+    const running = stream.hidden;
+    stream.hidden = !running;
+    sink.classList.toggle("faucet-running", running);
+    lever.setAttribute("aria-pressed", String(running));
+    lever.title = running ? "Turn off faucet" : "Turn on faucet";
+  };
+  const joint = element("span", "cleanup-sink-lever-joint");
+  joint.setAttribute("aria-hidden", "true");
+  const rinsedItem = element("div", "cleanup-rinsed-item");
+  rinsedItem.setAttribute("role", "button");
+  rinsedItem.tabIndex = 0;
+  rinsedItem.draggable = true;
+  rinsedItem.ondragstart = event => {
+    if (!tableRun.sinkItem) {
+      event.preventDefault();
+      return;
+    }
+    dragging = keyOf(tableRun.sinkItem);
+    event.dataTransfer.setData("text/plain", dragging);
+    event.dataTransfer.effectAllowed = "move";
+  };
+  rinsedItem.ondragend = () => {
+    dragging = null;
+    sink.querySelectorAll(".return-target").forEach(spot => spot.classList.remove("return-target"));
+  };
+  rinsedItem.onclick = () => {
+    if (!tableRun.sinkItem) return;
+    returning = keyOf(tableRun.sinkItem);
+    renderInventory();
+    notify("Select the drying rack to put away the rinsed item.");
+  };
+  rinsedItem.onkeydown = event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    rinsedItem.click();
+  };
+  const status = element("p", "screen-reader-text");
+  status.setAttribute("role", "status");
+
+  function notify(message) {
+    status.textContent = message;
+    announce(message);
+  }
+
+  function renderSinkItem() {
+    const item = tableRun.sinkItem;
+    rinsedItem.hidden = !item;
+    if (!item) return;
+    const beaker = item.id === "beaker";
+    const cutout = element("img");
+    cutout.src = tableArt + (beaker ? "cutouts/beaker.png" : "cutouts/cleanup-condenser.png");
+    cutout.alt = "";
+    cutout.draggable = false;
+    rinsedItem.classList.toggle("cleanup-rinsed-beaker", beaker);
+    rinsedItem.replaceChildren(cutout);
+    rinsedItem.setAttribute("aria-label", "Move rinsed " + byId.get(item.id).name + " to the drying rack");
+  }
+
+  function dropSpot(kind, label) {
+    const spot = button(label, "table-spot cleanup-drop-spot cleanup-drop-" + kind);
+    const findStack = key => {
+      const staged = tableRun.sinkItem;
+      return kind === "rack" && staged && keyOf(staged) === key
+        ? staged : inventory.find(stack => keyOf(stack) === key);
+    };
+    const eligible = stack => {
+      const item = cleanupWetItems.find(item => item.id === stack?.id);
+      if (!item) return null;
+      const requirement = requirements.find(entry => entry.id === item.id);
+      if (requirement.variation && requirement.variation !== stack.variation) return null;
+      if (requirement.sizes && !requirement.sizes.includes(stack.size)) return null;
+      return kind === "rinse" ? (item.rinse ? item : null) : item;
+    };
+    function place(key) {
+      const stack = findStack(key);
+      const item = eligible(stack);
+      if (!item) return notify(kind === "rinse"
+        ? "Select the beaker or Liebig condenser from the Backpack."
+        : "Select a wet item from the Backpack.");
+      const count = tableRun.racked?.[item.id] ?? 0;
+      const limit = item.quantity ?? 1;
+      if (kind === "rinse") {
+        if (stream.hidden) return notify("Turn on the faucet before rinsing.");
+        if (count >= limit) return notify(item.label + " already accounted for on the drying rack.");
+        if (tableRun.sinkItem) return notify("Move the rinsed item to the rack before rinsing another.");
+        tableRun.sinkItem = {...stack, count: 1};
+        if (--stack.count === 0) inventory.splice(inventory.indexOf(stack), 1);
+        renderSinkItem();
+        notify(item.label + " rinsed. Move it from the sink to the drying rack.");
+      } else {
+        const fromSink = stack === tableRun.sinkItem;
+        if (count >= limit && !fromSink) return notify(item.label + " already accounted for on the drying rack.");
+        if (item.rinse && !fromSink) return notify("Rinse the " + item.label.toLowerCase() + " first.");
+        (tableRun.racked ??= {})[item.id] = Math.min(count + 1, limit);
+        if (fromSink) {
+          delete tableRun.sinkItem;
+          renderSinkItem();
+        } else if (--stack.count === 0) inventory.splice(inventory.indexOf(stack), 1);
+        notify(item.label + " on drying rack.");
+      }
+      returning = null;
+      writeTableData(tableRunKey, tableRun);
+      commit(status.textContent);
+    }
+    spot.ondragover = event => {
+      if (!eligible(findStack(dragging)) || (kind === "rinse" && stream.hidden)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      spot.classList.add("return-target");
+    };
+    spot.ondragleave = () => spot.classList.remove("return-target");
+    spot.ondrop = event => {
+      event.preventDefault();
+      spot.classList.remove("return-target");
+      place(dragging);
+    };
+    spot.onclick = () => place(returning);
+    return spot;
+  }
+  sink.append(scene, stream, joint, rinsedItem, lever,
+    dropSpot("rinse", "Rinse under the faucet"), dropSpot("rack", "Put on the drying rack"));
+  renderSinkItem();
+  dialog.append(status);
+  dialog.append(header, sink);
+  activity.append(dialog);
+  dialog.show();
+  close.focus();
+}
+
 function tableScene() {
   const frame = element("div", "table-picture-frame");
   const bench = element("div", "workbench");
@@ -881,7 +1141,7 @@ function tableScene() {
   }
 
   // Crop and LCD bounds are measured in the original cartridge image.
-  const artwork = {
+  const cartridgeArtwork = {
     "hydrogen-left": [[-11, 380, 589, 912], [199, 760, 378, 833]],
     "hydrogen-right": [[167, 251, 857, 863], [402, 711, 622, 797]],
     "oxygen-left": [[144, 201, 964, 928], [440, 712, 690, 803]],
@@ -904,7 +1164,7 @@ function tableScene() {
     const left = side === "left" ? 0.55 : 28.45;
     const src = "cutouts-v2/" + name + ".png";
     const bounds = cartridgeArt[name];
-    const [crop, display] = artwork[name];
+    const [crop, display] = cartridgeArtwork[name];
     const dose = cartridgeInputs()[gas === "hydrogen" ? 0 : 1];
     const docked = sprite(src, bounds, [left, 44.3, width, 27.95]);
     docked.append(cartridgeReadout(bounds.slice(2), display, dose));
@@ -947,7 +1207,7 @@ function tableScene() {
   }
 
   if (flowing && !assembled) bench.append(element("div", "table-water-motion returning-water"));
-  if (freeStream) bench.append(element("div", "table-water-motion direct-water" +
+  if (freeStream) bench.append(element("div", "direct-water" +
     (show("connector") ? " from-connector" : "")));
   const latestTrial = currentApparatusTrial();
   if (assembled && tableRun.warningSeen && latestTrial?.water && !tableRun.reset) {
@@ -1183,17 +1443,18 @@ function tableScene() {
   tap.setAttribute("aria-label", tap.textContent);
   tap.title = tap.textContent;
   tap.textContent = "";
-  bench.append(tap);
+  if (phase !== "Cleanup" || tableRun.tap) bench.append(tap);
 
   if (phase === "Cleanup") {
-    const rack = element("div", "bench-rack", "Drying rack");
-    for (const id of ["beaker", "condenser"].filter(id => tableRun.rinsed[id])) {
-      const item = element("span", "drying-item drying-" + id);
-      item.title = id + " on drying rack";
-      item.append(artwork(id === "beaker" ? {src: tableArt + "cutouts/beaker.png"} : {src: "liebig-condenser.png"}));
-      rack.append(item);
+    if (!tableRun.tap) {
+      const sink = button("", "table-spot spot-cleanup-sink");
+      sink.id = "open-cleanup-sink";
+      sink.title = "Open sink and drying rack";
+      sink.setAttribute("aria-label", sink.title);
+      sink.setAttribute("aria-haspopup", "dialog");
+      sink.onclick = () => openCleanupSink(sink);
+      bench.append(sink);
     }
-    bench.append(rack);
   }
   return frame;
 }
@@ -1221,7 +1482,7 @@ function trialRows() {
     tableRun.notebookRows = presets.map((amounts, index) => ({
       inputs: [...amounts], prediction: index === 0 ? tableRun.prediction : "", preset: true
     }));
-    for (const [index, trial] of tableRun.trials.entries()) {
+    if (!tableRun.manualNotebook) for (const [index, trial] of tableRun.trials.entries()) {
       const row = tableRun.notebookRows.find(candidate => candidate.trialIndex === undefined &&
         candidate.inputs[0] === trial.h2 && candidate.inputs[1] === trial.o2);
       const entry = { inputs: [trial.h2, trial.o2], prediction: trial.prediction, observations: trial.observations, trialIndex: index };
@@ -1229,30 +1490,15 @@ function trialRows() {
       else tableRun.notebookRows.push(entry);
     }
   }
-  const rows = tableRun.notebookRows;
-  const selected = rows[tableRun.selectedRow];
-  const unique = new Map();
-  for (const row of rows) {
-    const key = trialKey(row.inputs);
-    const existing = unique.get(key);
-    if (!existing) {
-      unique.set(key, row);
-      continue;
+  if (!tableRun.manualNotebook) {
+    tableRun.pendingInputs = [...cartridgeInputs()];
+    delete tableRun.selectedRow;
+    tableRun.notebookRows = tableRun.notebookRows.filter(row =>
+      row.preset || row.trialIndex !== undefined || row.prediction || row.observations || row.observed?.some(Boolean));
+    for (const row of tableRun.notebookRows) {
+      if (!row.preset) row.startingAmounts = row.inputs.map(dose => (dose / 100).toFixed(2));
     }
-    const primary = (row.trialIndex ?? -1) > (existing.trialIndex ?? -1) ? row : existing;
-    const other = primary === row ? existing : row;
-    primary.preset ||= other.preset;
-    primary.prediction ||= other.prediction;
-    primary.observations = [...new Set([primary.observations, other.observations].filter(Boolean))].join("\n\n");
-    if (other.observed) primary.observed = other.observed.map((value, index) => primary.observed?.[index] || value);
-    unique.set(key, primary);
-  }
-  if (unique.size !== rows.length) {
-    tableRun.notebookRows = [...unique.values()];
-    tableRun.selectedRow = selected ? tableRun.notebookRows.indexOf(unique.get(trialKey(selected.inputs))) : null;
-  }
-  for (const row of tableRun.notebookRows) {
-    if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].entered = row;
+    tableRun.manualNotebook = true;
   }
   return tableRun.notebookRows;
 }
@@ -1262,22 +1508,17 @@ function combinedTrialNotes(rows) {
     "Trial " + (index + 1) + ": " + row.observations).filter(Boolean).join("\n\n");
 }
 
-function currentTrialRow() {
-  const rows = trialRows();
-  return rows[tableRun.selectedRow];
-}
-
 function cartridgeInputs() {
-  return currentTrialRow()?.inputs ?? tableRun.pendingInputs ?? [0, 0];
+  return tableRun.notebookRows?.[tableRun.selectedRow]?.inputs ?? tableRun.pendingInputs ?? [0, 0];
 }
 
 function formatTrial(trial) {
   return "Water formed " + mol(trial.water) + " · H₂ left " + mol(trial.h2Left) + " · O₂ left " + mol(trial.o2Left);
 }
 
-function renderNotebook() {
+function renderNotebook(savedRun = null) {
   const notebook = element("div", "table-notebook");
-  const rows = trialRows();
+  const rows = savedRun ? savedRun.notebookRows : trialRows();
   const panel = element("div", "notebook-scroll");
 
   function makeTable(title, columns, cellsFor) {
@@ -1311,14 +1552,31 @@ function renderNotebook() {
   }
 
   panel.append(makeTable("Predictions", ["Trial", "H₂", "O₂", "Your prediction"], (row, index) => [
-    ...row.inputs.map(mol),
-    notebookField("Prediction " + (index + 1), row.prediction, value => {
+    ...(row.preset ? row.inputs.map(mol) : ["H₂", "O₂"].map((gas, gasIndex) => {
+      const value = row.startingAmounts?.[gasIndex] ?? "";
+      if (savedRun) return value || "—";
+      const input = element("input");
+      input.type = "text";
+      input.inputMode = "decimal";
+      input.maxLength = 24;
+      input.placeholder = "mol";
+      input.value = value;
+      input.setAttribute("aria-label", gas + " starting amount in trial " + (index + 1));
+      input.oninput = () => {
+        row.startingAmounts[gasIndex] = input.value;
+        writeTableData(tableRunKey, tableRun);
+      };
+      return input;
+    })),
+    savedRun ? element("span", "notebook-saved-text", row.prediction || "—")
+      : notebookField("Prediction " + (index + 1), row.prediction, value => {
       row.prediction = value;
       if (row.trialIndex !== undefined) tableRun.trials[row.trialIndex].prediction = value;
     })
   ]));
   panel.append(makeTable("Observations", ["Trial", "H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"], (row, index) => {
     const numbers = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
+    if (savedRun) return numbers.map((_, index) => row.observed?.[index] || "—");
     row.observed ??= numbers.map(() => "");
     const cells = numbers.map((name, i) => {
       const input = element("input");
@@ -1333,6 +1591,13 @@ function renderNotebook() {
     });
     return cells;
   }));
+  if (savedRun) {
+    const notes = element("section", "notebook-notes");
+    notes.append(element("h3", "", "Notes"),
+      element("p", "notebook-saved-text", (savedRun.notes ?? combinedTrialNotes(rows)) || "—"));
+    notebook.append(panel, notes);
+    return notebook;
+  }
   const notes = notebookField("Notes", tableRun.notes ?? combinedTrialNotes(rows), value => {
     tableRun.notes = value;
   });
@@ -1349,8 +1614,11 @@ function renderNotebook() {
   notes.addEventListener("input", () => { noteStatus.textContent = ""; });
   const noteActions = element("div", "table-actions");
   noteActions.append(saveNotes, noteStatus);
-  notebook.append(panel);
-  notebook.append(notes, noteActions);
+  const addTrial = workAction("Add custom trial", "add-notebook-row", () => {
+    rows.push({startingAmounts: ["", ""], prediction: ""});
+    updateTable("add-notebook-row");
+  });
+  notebook.append(panel, addTrial, notes, noteActions);
   return notebook;
 }
 
@@ -1377,25 +1645,25 @@ function archivedNotebook() {
 }
 
 function archivedNotebookRun(run) {
-  const content = element("div");
+  if (run.notebookRows) return renderNotebook(run);
+
   const trials = Array.isArray(run) ? run : run.trials;
-  const log = element("ol");
-  const uniqueTrials = new Map(trials.map(trial => [trialKey([trial.h2, trial.o2]), trial]));
-  for (const trial of uniqueTrials.values()) {
-    const row = element("li");
-    row.append(element("strong", "", mol(trial.h2) + " H₂ + " + mol(trial.o2) + " O₂"),
-      element("p", "", formatTrial(trial)),
-      element("p", "", "Prediction: " + (trial.prediction || "—")));
-    if (trial.entered?.observed?.some(Boolean)) {
-      const labels = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
-      row.append(element("p", "", "Recorded amounts: " + trial.entered.observed
-        .map((value, index) => value && labels[index] + " " + value).filter(Boolean).join(" · ")));
-    }
-    log.append(row);
+  const rows = new Map(presets.map(inputs => [trialKey(inputs), {inputs, preset: true}]));
+  for (const trial of trials) {
+    const inputs = [trial.h2, trial.o2];
+    const key = trialKey(inputs);
+    const existing = rows.get(key);
+    rows.set(key, {
+      ...existing,
+      startingAmounts: inputs.map(dose => (dose / 100).toFixed(2)),
+      prediction: trial.prediction ?? trial.entered?.prediction ?? existing?.prediction,
+      observed: trial.entered?.observed ?? existing?.observed
+    });
   }
-  const notes = element("p", "notebook-notes", (run.notes ?? combinedTrialNotes(trials)) || "—");
-  content.append(sectionWithHeading("Notes", notes), log);
-  return content;
+  return renderNotebook({
+    notebookRows: [...rows.values()],
+    notes: run.notes ?? combinedTrialNotes(trials)
+  });
 }
 
 const reactionSound = new Audio(tableArt + "freesound_community-explosion-42132.mp3");
@@ -1405,7 +1673,6 @@ reactionSound.volume = 0.45;
 function showReactionWarning(onContinue) {
   const warning = get("reaction-warning");
   warning.replaceChildren();
-  warning.hidden = false;
   warning.tabIndex = -1;
   warning.setAttribute("role", "dialog");
   warning.setAttribute("aria-modal", "true");
@@ -1414,10 +1681,6 @@ function showReactionWarning(onContinue) {
   activity.inert = true;
   get("lab-controls").inert = true;
   backpack.inert = true;
-  warning.focus();
-  reactionSound.currentTime = 0;
-  // Keep the visual warning available even if the browser blocks audio playback.
-  reactionSound.play().catch(() => {});
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const announcement = element("div", "screen-reader-text");
@@ -1425,7 +1688,22 @@ function showReactionWarning(onContinue) {
   const message = element("p");
   message.setAttribute("aria-hidden", "true");
   warning.append(announcement, message);
-  setTimeout(() => showSegment(0), 3000);
+  let started = false;
+  const beginWarning = () => {
+    if (started) return;
+    started = true;
+    clearTimeout(audioDeadline);
+    warning.hidden = false;
+    warning.focus();
+    setTimeout(() => showSegment(0), 3000);
+  };
+  // If playback stalls or is blocked, show the warning and prevent a late sound.
+  const audioDeadline = setTimeout(() => {
+    reactionSound.pause();
+    beginWarning();
+  }, 1500);
+  reactionSound.currentTime = 0;
+  reactionSound.play().then(beginWarning, beginWarning);
 
   function showSegment(index) {
     const text = warningSegments[index];
@@ -1473,14 +1751,11 @@ function showReactionWarning(onContinue) {
 
 function runModel(chamberDialog, onReaction) {
   if (!chamberDialog?.open || !chamberDialog.isConnected || ignitionBlocker()) return;
-  const row = currentTrialRow();
-  if (!row) return;
-  const [h2, o2] = row.inputs;
-  row.trialIndex = tableRun.trials.length;
-  const trial = { h2, o2, ...modelTrial(h2, o2), prediction: row.prediction, entered: row };
+  const [h2, o2] = cartridgeInputs();
+  const trial = { h2, o2, ...modelTrial(h2, o2) };
   tableRun.trials.push(trial);
   tableRun.apparatusCleared = false;
-  tableRun.selectedRow = null;
+  delete tableRun.selectedRow;
   tableRun.pendingInputs = [0, 0];
   tableRun.resultView = "";
   writeTableData(tableRunKey, tableRun);
@@ -1531,6 +1806,7 @@ function saveFinishedNotebook() {
   const snapshot = structuredClone({
     completedAt,
     trials: tableRun.trials,
+    notebookRows: rows,
     notes: tableRun.notes ?? combinedTrialNotes(rows)
   });
   const existing = runs.findIndex(run => run.completedAt === completedAt);
@@ -1545,36 +1821,6 @@ function saveFinishedNotebook() {
   tableArchive = updatedArchive;
   writeTableData(tableRunKey, tableRun);
   return true;
-}
-
-function cleanupControls(workspace) {
-  const controls = element("div", "table-actions");
-  const readyToRinse = !tableRun.tap && tableRun.reset;
-  controls.append(
-    workAction("Reset chamber", "reset-chamber", () => {
-      tableRun.reset = true;
-      updateTable("rinse-beaker");
-    }, tableRun.tap || tableRun.reset),
-    ...["beaker", "condenser"].map(id => workAction(
-      tableRun.rinsed[id] ? "✓ " + id + " on drying rack" : "Rinse and rack " + id,
-      "rinse-" + id, () => {
-        tableRun.rinsed[id] = true;
-        const other = id === "beaker" ? "condenser" : "beaker";
-        updateTable(tableRun.rinsed[other] ? "return-supplies" : "rinse-" + other);
-      }, !readyToRinse || tableRun.rinsed[id])),
-    workAction(tableRun.returned ? "✓ Supplies returned" : "Return remaining supplies", "return-supplies", () => {
-      tableRun.returned = true;
-      returnTableEquipment();
-      updateTable("finish-cleanup");
-    }, !tableRun.rinsed.beaker || !tableRun.rinsed.condenser || tableRun.returned),
-    workAction("Return to lab", "finish-cleanup", () => {
-      if (!saveFinishedNotebook()) return;
-      setActiveExperiment(null);
-      closeActivity();
-      announce("Experiment completed. The notebook was saved.");
-    }, !tableRun.returned, true)
-  );
-  workspace.append(controls);
 }
 
 function renderTableWindows(tableOpen) {
@@ -1624,7 +1870,7 @@ function renderExperimentTable() {
     const layoutActions = element("div", "table-actions");
     if (hasPlacement || tableRun.tap || tableRun.trials.length) layoutActions.append(workAction("Reset experiment", "reset-experiment", () => {
       tableRun.tap = false;
-      tableRun.selectedRow = null;
+      delete tableRun.selectedRow;
       tableRun.pendingInputs = [0, 0];
       tableRun.apparatusCleared = true;
       tableRun.resultView = "";
@@ -1637,7 +1883,7 @@ function renderExperimentTable() {
       tableRun.pieces = {};
       tableRun.layoutCleared = true;
       tableRun.tap = false;
-      tableRun.selectedRow = null;
+      delete tableRun.selectedRow;
       tableRun.pendingInputs = [0, 0];
       tablePanels.cartridge = null;
       tableRun.resultView = "";
@@ -1646,10 +1892,7 @@ function renderExperimentTable() {
     }));
     if (layoutActions.childElementCount) workspace.append(layoutActions);
   }
-  if (phase === "Cleanup") {
-    cleanupControls(workspace);
-    return layout;
-  }
+  if (phase === "Cleanup") return layout;
   if (!equipmentReady) workspace.append(sectionWithHeading("Still needed", checklist(requirements.filter(entry => remainingQuantity(entry) > 0))));
   const latest = tableRun.trials.at(-1);
   const waitingForWarning = latest && !tableRun.warningSeen;

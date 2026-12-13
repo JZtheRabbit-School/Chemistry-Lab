@@ -238,11 +238,18 @@ function endExperimentScreen() {
   const controls = element("div", "active-experiment-controls");
   controls.append(action("Keep experiment", () => showActivity("experiments")),
     action("End experiment", () => {
+      if (phase === "Cleanup" && (!cleanupComplete() || !saveFinishedNotebook())) return;
       resetTableRun();
       setActiveExperiment(null);
       showActivity("experiments");
     }, true));
-  content.append(element("p", "", "This ends the current experiment and clears its stage. Items stay in your backpack."), controls);
+  const cleaning = phase === "Cleanup";
+  controls.lastElementChild.disabled = cleaning && !cleanupComplete();
+  const message = cleaning
+    ? cleanupComplete() ? "Cleanup is complete. Your Notebook is saved."
+      : "Complete the cleanup checklist in Instructions before ending the experiment."
+    : "This ends the current experiment and clears its stage. Items stay in your backpack.";
+  content.append(element("p", "", message), controls);
   return content;
 }
 
@@ -257,7 +264,7 @@ function instructionSheet(full) {
   }
   if (phase === "Setup" || full) {
     const setup = element("div");
-    setup.append(element("p", "", "Collect the gases below, visit Equipment and Safety, and put on your safety gear. You can collect items in any order. Open the Table when the checklist is complete."));
+    setup.append(element("p", "", "Collect the gases below, visit Equipment and Safety, and put on your safety gear. Open the Table when the checklist is complete."));
     if (!full) setup.append(checklist(requirements));
     fragment.append(sectionWithHeading("Setup", setup), sectionWithHeading("Collect the gas cartridges", supplyCards(gasIds)));
   }
@@ -293,7 +300,11 @@ function tableStatus() {
 function safetyScreen() {
   const content = document.createDocumentFragment();
   content.append(action("Read the lab safety handout", () => showActivity("safety-handout"), true));
-  content.append(sectionWithHeading("Collect safety equipment", supplyCards([...safetyIds, "lab-apron"])));
+  if (phase === "Cleanup") {
+    content.append(sectionWithHeading("Return safety equipment", cleanupReturnCards(cleanupSafetyIds(), "safety")));
+  } else {
+    content.append(sectionWithHeading("Collect safety equipment", supplyCards([...safetyIds, "lab-apron"])));
+  }
   const grid = element("div", "supply-grid");
   for (const [id, [name, src]] of Object.entries(fixtures)) {
     const card = button("", "card");
@@ -492,7 +503,11 @@ function renderActivity(navigate, keepObservation = false) {
 
 function showActivity(view, opener) {
   if (!get("equipment").hidden && view !== "instructions") return;
-  if (opener) activityOpener = opener;
+  if (opener) {
+    activityOpener = opener;
+    if (opener.classList.contains("station")) scene.dataset.station = view;
+    else delete scene.dataset.station;
+  }
   activityView = view;
   activity.hidden = false;
   scene.inert = true;
@@ -504,6 +519,7 @@ function showActivity(view, opener) {
 function closeActivity() {
   dismissEquipmentObservation();
   activity.hidden = true;
+  delete scene.dataset.station;
   renderTableWindows(false);
   scene.inert = !get("equipment").hidden;
   get("equipment").inert = false;

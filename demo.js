@@ -268,15 +268,32 @@ function updateScrollButtons() {
   get("next-slots").disabled = slots.scrollLeft + slots.clientWidth >= slots.scrollWidth - 2;
 }
 
-function returnOne(key, equipmentId) {
+function returnOne(key, equipmentId, destination = "equipment") {
   const index = inventory.findIndex(stack => keyOf(stack) === key && stack.id === equipmentId);
   if (index === -1) {
     announce("Return this item to its matching equipment card.");
     return;
   }
+  if (phase === "Cleanup") {
+    const target = gasIds.includes(equipmentId) ? "instructions"
+      : cleanupSafetyIds().includes(equipmentId) ? "safety"
+      : cleanupWetItems.some(item => item.id === equipmentId) ? "rack" : "equipment";
+    if (destination !== target) {
+      announce(target === "rack" ? "Put this item on the drying rack." : "Return this item in " + target + ".");
+      return false;
+    }
+    if (worn.has(equipmentId)) {
+      announce("Remove this safety item before returning it.");
+      return false;
+    }
+    (tableRun.cleanupReturns ??= {})[equipmentId] = true;
+    writeTableData(tableRunKey, tableRun);
+  }
   if (--inventory[index].count === 0) inventory.splice(index, 1);
   returning = null;
   commit("Returned one " + byId.get(equipmentId).name + ".");
+  if (phase === "Cleanup" && destination === "safety") refreshWearControls();
+  return true;
 }
 
 function addSelection() {

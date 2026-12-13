@@ -334,6 +334,52 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Saved the Notebook automatically when Finish experiment starts Cleanup. Returning to the lab updates the same saved run.
 
+## 2026-12-12 — Cleanup sink artwork
+
+- Added the approved sink and drying rack scene as a close-up accessible from the Table during Cleanup.
+
+- Fixed the Cleanup Table render when rinsed equipment is already on the drying rack.
+
+- Removed the temporary rack overlay and cleanup buttons from the Table while retaining the sink close-up.
+
+- Made the cleanup faucet lever toggle a visible stream in the sink close-up.
+
+- Animated the original cleanup faucet lever between upright and tilted positions when toggling the water.
+
+- Refined the cleanup lever artwork to follow the upright and outward-tilted positions in the faucet reference photos.
+
+- Made the cleanup lever and end cap pivot together and added a small metal joint between the fixed and moving sections.
+
+- Added rinse and drying-rack drop areas. The cleanup instructions track the beaker, condenser, two hoses, and straight connector as each is racked.
+
+- Limited rinsing to a transparent drop target over the basin, gated dragging on the running faucet, and used transparent equipment cutouts in the sink.
+
+- Made the sink hold the rinsed item outside the Backpack until it is dragged onto the rack and enlarged the beaker cutout.
+
+- Recovered cleanup runs where a beaker was recorded on the rack while its cutout was still stuck in the sink.
+
+- Enlarged the condenser cutout in the cleanup sink.
+
+- Added gas cartridge return slots in Instructions, equipment and Safety returns, and a cleanup checklist that gates the final End experiment action.
+
+- Rewrote the table assembly instructions to distinguish the cartridge docks, stand and clamp, faucet connector, hoses, and beaker.
+
+- Added the Equipment-style room zoom to the Experiment, Safety, and Table hotspots.
+
+- Matched the experiment faucet’s free-flowing water animation to the Cleanup faucet.
+
+- Synchronized the first-trial blackout with explosion playback and kept the warning accessible when audio cannot start.
+
+- Restored Add custom trial with editable starting amounts and matching observations. Cartridge and reaction actions now leave Notebook rows alone.
+
+- Displayed saved runs in the same Predictions, Observations, and Notes layout as the active Notebook, with read-only entries and support for older saved runs.
+
+- Constrained station zoom panning to keep the edges of the lab artwork inside the view.
+
+- Tightened condenser replay spacing so four water symbols are visible together before the first exits.
+
+- Varied condenser replay spacing with shuffled short, medium, and long gaps.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.

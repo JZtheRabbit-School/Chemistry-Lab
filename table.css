@@ -108,12 +108,121 @@
 .spot-outlet { inset: 29% 60% 64% 35%; }
 .spot-beaker { inset: 54% 30% 26% 60%; }
 .spot-tap { inset: 52% 0 32% 94%; }
+.spot-cleanup-sink { inset: 38% 0 19% 74%; }
+.equipment-observation.cleanup-sink-dialog {
+  width: min(46rem, calc(100% - 24px));
+}
+.cleanup-sink-scene {
+  position: relative;
+  width: min(100%, max(0px, calc((100cqh - 145px) * 1672 / 941)));
+  margin: 12px auto 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.cleanup-sink-art { display: block; width: 100%; }
+.cleanup-drop-spot {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  color: transparent;
+}
+.cleanup-drop-spot:hover { background: transparent; border-color: transparent; }
+.cleanup-drop-spot:focus-visible, .cleanup-drop-spot.return-target {
+  color: white;
+  background: transparent;
+  text-shadow: 0 1px 3px #172638, 0 0 5px #172638;
+}
+.cleanup-drop-spot.return-target:not(:focus-visible) { border-color: transparent; }
+.cleanup-drop-rinse {
+  inset: 59% 47.5% 19% 5.3%;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+}
+.cleanup-drop-rack { inset: 10% 4% 23% 61%; }
+.cleanup-rinsed-item {
+  position: absolute;
+  left: 24%;
+  top: 59%;
+  width: 18%;
+  translate: -50% 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+.cleanup-rinsed-item:not(.cleanup-rinsed-beaker) {
+  left: 29%;
+  top: 55%;
+  width: 44%;
+}
+.cleanup-rinsed-item:not(.cleanup-rinsed-beaker) img {
+  aspect-ratio: 2.8;
+}
+.cleanup-rinsed-item.cleanup-rinsed-beaker {
+  top: 54%;
+  width: 24%;
+}
+.cleanup-rinsed-item img {
+  pointer-events: none;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.6;
+  object-fit: contain;
+}
+.cleanup-sink-scene::before,
+.cleanup-sink-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("previews/table-art/cleanup-sink.png") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.cleanup-sink-scene::before {
+  opacity: 0;
+  clip-path: polygon(46.55% 34.7%, 48.3% 34.7%, 48.3% 45.85%, 49.55% 45.85%, 49.55% 53.15%, 45.8% 53.15%, 45.8% 45.85%, 46.55% 45.85%);
+  translate: -4% 0;
+}
+.cleanup-sink-scene::after {
+  clip-path: polygon(41.8% 46.1%, 42.75% 46.1%, 42.75% 35.65%, 43.02% 35.15%, 43.69% 35.15%, 44% 35.65%, 44% 46.1%, 44.5% 46.1%, 44.98% 47.3%, 45.27% 49.4%, 45.02% 51.75%, 44.55% 52.9%, 41.8% 52.9%);
+  transform-origin: 41.8% 49.45%;
+  opacity: 0;
+  transition: transform 150ms ease-out;
+}
+.cleanup-sink-scene.faucet-running::before { opacity: 1; }
+.cleanup-sink-scene.faucet-running::after { opacity: 1; transform: rotate(19deg); }
+.cleanup-sink-lever-joint {
+  position: absolute;
+  inset: 45.95% 56.7% 47% 41.75%;
+  clip-path: polygon(0 0, 100% 9%, 0 100%);
+  background: linear-gradient(180deg, #c7c2bd, #e6e1dd 26%, #a8a19c 54%, #605a55);
+  opacity: 0;
+  pointer-events: none;
+}
+.cleanup-sink-scene.faucet-running .cleanup-sink-lever-joint { opacity: 1; }
+.cleanup-sink-lever { inset: 33% 53% 46% 38%; z-index: 1; }
+.cleanup-sink-lever:hover { background: transparent; border-color: transparent; }
+.cleanup-sink-stream { top: 32%; left: 23.45%; width: 1.1%; height: 46%; }
+.cleanup-sink-stream, .direct-water {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 0 0 50% 50%;
+  background:
+    repeating-linear-gradient(175deg, #e9faff66 0 3px, transparent 7px 18px) 0 0 / 100% 36px,
+    linear-gradient(90deg, #c4e9f477, #ecfbfff0 42%, #8ecee399);
+  animation: faucet-water-flow .35s linear infinite;
+}
+@keyframes faucet-water-flow { to { background-position: 0 36px, 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cleanup-sink-stream, .direct-water { animation: none; }
+  .cleanup-sink-scene::after { transition: none; }
+}
 .table-water-motion {
   position: absolute; pointer-events: none; width: .35%; border-radius: 50%;
   background: repeating-linear-gradient(180deg, #def6ff00 0 5px, #e4faffbc 5px 9px);
   animation: collection-flow .55s infinite linear;
 }
-.direct-water { left: 87.1%; top: 51.25%; height: 23%; }
+.direct-water { left: 87.3%; top: 51.25%; width: .75%; height: 23%; translate: -50% 0; }
 .direct-water.from-connector { top: 59%; height: 15.25%; }
 .returning-water { left: 82.55%; top: 74.8%; height: 1.1%; transform: rotate(-18deg); }
 .collection-drip {
@@ -143,9 +252,6 @@
   28% { top: 87%; opacity: .9; transform: scale(.9, 1.15); }
   30%, 100% { top: 87%; opacity: 0; transform: scale(1.2, .45); }
 }
-.bench-rack { position: absolute; left: 1%; bottom: 1%; display: flex; gap: 5px; align-items: center; min-height: 14%; padding: 3px 5px; border-radius: 4px; background: #dce9ed; font-size: .75rem; }
-.drying-item .art { --art-height: 28px; width: 40px; }
-.drying-beaker .art { transform: rotate(180deg); }
 .trial-result { padding: 8px 12px; background: #e2edf6; border-radius: 8px; }
 .molecule-replay { display: grid; gap: 7px; }
 .molecule-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -235,6 +341,7 @@
 .match-drag-image { position: fixed; top: 0; left: 0; z-index: 20; pointer-events: none; }
 
 .notebook-notes { margin-block: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notebook-saved-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 label.notebook-notes { font-weight: 700; }
 label.notebook-notes textarea { margin-top: 4px; font-weight: 400; }
 
@@ -399,3 +506,5 @@ label.notebook-notes textarea { margin-top: 4px; font-weight: 400; }
   pointer-events: none;
 }
 .beaker-settled img[hidden], .beaker-carrier[hidden] { display: none; }
+
+.cleanup-return-card.return-target { background: #e5f1fb; border-color: #3579a9; }

@@ -5,12 +5,27 @@ body { margin: 0; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid #1681c4; outline-offset: 3px; }
 button:disabled { cursor: default; opacity: .35; }
-#lab { position: relative; overflow: hidden; display: grid; place-items: center; background: #c8cdd2; }
+#lab { position: relative; overflow: hidden; display: grid; place-items: center; background: #c8cdd2; container-type: size; }
 .scene { position: relative; width: min(100%, calc((100dvh - 116px) * 1672 / 941)); transition: transform .4s ease, filter .4s ease; }
 .room { width: 100%; display: block; }
 #open-equipment { position: absolute; inset: 2.5% 52% 40% 3.8%; background: transparent; border: 2px solid transparent; border-radius: 14px; }
 #open-equipment:focus-visible { border-color: #d3edff; }
 #lab.browsing .scene { transform: translate(28%, 19%) scale(1.55); filter: brightness(.67) blur(1px); }
+.scene[data-station] {
+  --room-width: min(100cqw, calc((100dvh - 116px) * 1672 / 941));
+  --room-height: calc(var(--room-width) * 941 / 1672);
+  --zoom: max(1.55, calc(100cqw / var(--room-width)), calc(100cqh / var(--room-height)));
+  --pan-x: max(0px, calc((var(--room-width) * var(--zoom) - 100cqw) / 2));
+  --pan-y: max(0px, calc((var(--room-height) * var(--zoom) - 100cqh) / 2));
+  transform: translate(
+    clamp(calc(-1 * var(--pan-x)), var(--station-x), var(--pan-x)),
+    clamp(calc(-1 * var(--pan-y)), var(--station-y), var(--pan-y))
+  ) scale(var(--zoom));
+  filter: brightness(.67) blur(1px);
+}
+.scene[data-station="experiments"] { --station-x: -20%; --station-y: 26%; }
+.scene[data-station="safety"] { --station-x: -54%; --station-y: 19%; }
+.scene[data-station="table"] { --station-x: 3%; --station-y: -38%; }
 #equipment { position: absolute; inset: max(12px, 5%) max(12px, 11%); display: grid; grid-template-rows: auto minmax(0, 1fr); background: #f3f6f9f7; border: 1px solid white; border-radius: 18px; box-shadow: 0 16px 55px #17263763; }
 #equipment header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #bccbd7; }
 h1 { font-size: clamp(1.15rem, 3vw, 2rem); margin: 0; }
