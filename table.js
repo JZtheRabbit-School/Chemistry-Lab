@@ -122,7 +122,7 @@ const cleanupEquipmentIds = ["matches", "ring-stand", "utility-clamp"];
 function cleanupSafetyIds() {
   const apron = "lab-apron";
   return worn.has(apron) || quantityInBackpack({id: apron}) || tableRun.cleanupReturns?.[apron]
-    ? [...safetyIds, apron] : safetyIds;
+    ? safetyDisplayIds : safetyIds;
 }
 
 function cleanupComplete() {
@@ -1516,9 +1516,24 @@ function formatTrial(trial) {
   return "Water formed " + mol(trial.water) + " · H₂ left " + mol(trial.h2Left) + " · O₂ left " + mol(trial.o2Left);
 }
 
+function hasNotebookEntries(row) {
+  return [row.prediction, row.observations, ...(row.startingAmounts ?? []), ...(row.observed ?? [])]
+    .some(value => String(value ?? "").trim() !== "");
+}
+
+function savedNotebookRows(rows) {
+  return rows.filter(row => row.preset || hasNotebookEntries(row));
+}
+
+function formatSavedAmount(value) {
+  const amount = String(value ?? "").trim();
+  if (!amount) return "—";
+  return /\bmol$/i.test(amount) ? amount : amount + " mol";
+}
+
 function renderNotebook(savedRun = null) {
   const notebook = element("div", "table-notebook");
-  const rows = savedRun ? savedRun.notebookRows : trialRows();
+  const rows = savedRun ? savedNotebookRows(savedRun.notebookRows) : trialRows();
   const panel = element("div", "notebook-scroll");
 
   function makeTable(title, columns, cellsFor) {
@@ -1537,6 +1552,17 @@ function renderNotebook(savedRun = null) {
       const tr = element("tr");
       const number = element("th", "", String(index + 1));
       number.scope = "row";
+      if (!savedRun && index >= presets.length && !row.preset) {
+        const remove = button("Delete", "notebook-delete-trial");
+        remove.setAttribute("aria-label", "Delete custom trial " + (index + 1) + " from " + title);
+        remove.onclick = () => {
+          if (hasNotebookEntries(row) && !confirm("Delete custom trial " + (index + 1) + " and its entries from both tables?")) return;
+          rows.splice(index, 1);
+          updateTable("add-notebook-row");
+          announce("Custom trial deleted from Predictions and Observations.");
+        };
+        number.append(remove);
+      }
       tr.append(number);
       for (const value of cellsFor(row, index)) {
         const cell = element("td");
@@ -1554,7 +1580,7 @@ function renderNotebook(savedRun = null) {
   panel.append(makeTable("Predictions", ["Trial", "H₂", "O₂", "Your prediction"], (row, index) => [
     ...(row.preset ? row.inputs.map(mol) : ["H₂", "O₂"].map((gas, gasIndex) => {
       const value = row.startingAmounts?.[gasIndex] ?? "";
-      if (savedRun) return value || "—";
+      if (savedRun) return formatSavedAmount(value);
       const input = element("input");
       input.type = "text";
       input.inputMode = "decimal";
@@ -1576,7 +1602,7 @@ function renderNotebook(savedRun = null) {
   ]));
   panel.append(makeTable("Observations", ["Trial", "H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"], (row, index) => {
     const numbers = ["H₂ reacted", "O₂ reacted", "H₂O formed", "H₂ left", "O₂ left"];
-    if (savedRun) return numbers.map((_, index) => row.observed?.[index] || "—");
+    if (savedRun) return numbers.map((_, index) => formatSavedAmount(row.observed?.[index]));
     row.observed ??= numbers.map(() => "");
     const cells = numbers.map((name, i) => {
       const input = element("input");
@@ -1806,7 +1832,7 @@ function saveFinishedNotebook() {
   const snapshot = structuredClone({
     completedAt,
     trials: tableRun.trials,
-    notebookRows: rows,
+    notebookRows: savedNotebookRows(rows),
     notes: tableRun.notes ?? combinedTrialNotes(rows)
   });
   const existing = runs.findIndex(run => run.completedAt === completedAt);
@@ -1821,6 +1847,18 @@ function saveFinishedNotebook() {
   tableArchive = updatedArchive;
   writeTableData(tableRunKey, tableRun);
   return true;
+}
+
+function closeTablePanel(key) {
+  tablePanels[key] = false;
+  get("table-window-" + key)?.remove();
+  const remaining = tablePanels.instructions || tablePanels.notebook;
+  get("table-windows").hidden = !remaining;
+  const workspace = activityContent.querySelector(".experiment-workspace");
+  if (workspace) workspace.inert = remaining;
+  const shortcut = get(key + "-shortcut");
+  shortcut.setAttribute("aria-expanded", "false");
+  shortcut.focus({preventScroll: true});
 }
 
 function renderTableWindows(tableOpen) {
@@ -1840,11 +1878,7 @@ function renderTableWindows(tableOpen) {
     panel.setAttribute("aria-labelledby", heading.id);
     const close = button("×", "table-window-close");
     close.setAttribute("aria-label", "Close " + key);
-    close.onclick = () => {
-      tablePanels[key] = false;
-      renderActivity(false);
-      get(key + "-shortcut").focus();
-    };
+    close.onclick = () => closeTablePanel(key);
     const header = element("header");
     header.append(heading, close);
     const content = element("div", "table-window-content");

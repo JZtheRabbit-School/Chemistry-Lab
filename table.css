@@ -49,6 +49,16 @@
 .trial-table caption { text-align: left; padding: 6px 0; font-size: 1rem; font-weight: 700; }
 .trial-table :is(th, td) { border: 1px solid #c9d6e0; padding: 5px; vertical-align: top; }
 .trial-table th { background: #e5edf4; }
+.notebook-delete-trial {
+  display: block;
+  margin: 4px auto 0;
+  padding: 2px 4px;
+  border: 1px solid #97adc0;
+  border-radius: 4px;
+  background: #f4f8fc;
+  font: inherit;
+  font-weight: normal;
+}
 .table-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .table-picture-frame {
   width: min(100%, calc(66dvh * 1649 / 954));

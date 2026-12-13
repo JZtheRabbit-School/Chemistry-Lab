@@ -1390,26 +1390,14 @@ globalThis.equipmentCatalog = [
       {
         "name": "Allihn",
         "art": {
-          "src": "variation-previews/condensers.png",
-          "tile": [
-            3,
-            1,
-            1
-          ],
-          "ratio": 1
+          "src": "allihn-condenser.png"
         },
         "description": "Bulbed vapor tube provides more surface area for condensation."
       },
       {
         "name": "Graham",
         "art": {
-          "src": "variation-previews/condensers.png",
-          "tile": [
-            3,
-            1,
-            2
-          ],
-          "ratio": 1
+          "src": "graham-condenser.png"
         },
         "description": "Helical vapor tube provides a long path through the cooling jacket."
       }

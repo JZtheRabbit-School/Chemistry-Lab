@@ -5,6 +5,7 @@ const experiments = [{ id: "making-water", name: experimentName, setting: "virtu
 const experimentStorageKey = "chemistry-lab-active-experiment";
 const gasIds = ["hydrogen-cartridge", "oxygen-cartridge"];
 const safetyIds = ["splash-goggles", "protective-gloves", "earplugs", "fire-extinguisher"];
+const safetyDisplayIds = ["splash-goggles", "protective-gloves", "earplugs", "lab-apron", "fire-extinguisher"];
 const wearable = [
   ["splash-goggles", "Goggles"],
   ["protective-gloves", "Gloves"],
@@ -303,7 +304,7 @@ function safetyScreen() {
   if (phase === "Cleanup") {
     content.append(sectionWithHeading("Return safety equipment", cleanupReturnCards(cleanupSafetyIds(), "safety")));
   } else {
-    content.append(sectionWithHeading("Collect safety equipment", supplyCards([...safetyIds, "lab-apron"])));
+    content.append(sectionWithHeading("Collect safety equipment", supplyCards(safetyDisplayIds)));
   }
   const grid = element("div", "supply-grid");
   for (const [id, [name, src]] of Object.entries(fixtures)) {
@@ -538,7 +539,11 @@ for (const [id, view] of [["open-experiments", "experiments"], ["open-safety", "
 for (const key of ["instructions", "notebook"]) {
   get(key + "-shortcut").onclick = event => {
     if (!activity.hidden && activity.classList.contains("table-workspace")) {
-      tablePanels[key] = !tablePanels[key];
+      if (tablePanels[key]) {
+        closeTablePanel(key);
+        return;
+      }
+      tablePanels[key] = true;
       renderActivity(false);
       event.currentTarget.focus();
     } else if (key === "instructions") showActivity("instructions", event.currentTarget);
@@ -548,8 +553,15 @@ for (const key of ["instructions", "notebook"]) {
 get("activity-back").onclick = () => showActivity(activityView === "safety-handout" ? "safety" : "experiments");
 get("activity-close").onclick = closeActivity;
 document.addEventListener("keydown", event => {
-  if (!get("reaction-warning").hidden) return;
-  if (event.key === "Escape" && !activity.hidden) closeActivity();
+  if (event.key !== "Escape" || event.isComposing || activity.hidden || !get("reaction-warning").hidden) return;
+  const panel = event.target.closest?.(".table-window");
+  if (panel) {
+    event.preventDefault();
+    closeTablePanel(panel.id === "table-window-notebook" ? "notebook" : "instructions");
+  } else if (activity.classList.contains("table-workspace") && (tablePanels.notebook || tablePanels.instructions)) {
+    event.preventDefault();
+    closeTablePanel(tablePanels.notebook ? "notebook" : "instructions");
+  } else closeActivity();
 });
 restoreTableEquipment();
 refreshWearControls();

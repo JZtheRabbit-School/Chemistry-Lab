@@ -382,6 +382,18 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Matched the student worksheet to manual custom Notebook rows, the full cleanup sequence, and the read-only saved Notebook.
 
+### 2026-12-12 — Condenser catalog artwork
+
+- Replaced the Allihn and Graham catalog tiles with individual pale-blue cutouts angled to match the Liebig illustration.
+
+- Made the Notebook and Instructions close directly without rebuilding the Table, and added Escape support for dismissing either panel.
+
+- Added Delete controls for custom Notebook trials in both tables. Deleting a custom trial removes its prediction and observations together.
+
+- Omitted blank custom trials from saved Notebooks while keeping the two suggested trials and any custom row with entries.
+
+- Displayed mol units consistently in saved Notebook amount cells without changing prediction text.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.
