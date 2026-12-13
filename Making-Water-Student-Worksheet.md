@@ -30,20 +30,31 @@ The coefficients show the ratio of molecules **consumed and produced**. The symb
 ### Procedure
 
 1. Open [Chemistry Lab](index.html) in a desktop browser. In the **Experiment** area, open **Making Water from Hydrogen and Oxygen**. Follow the setup checklist, collect **Matches** from **Equipment**, and wear the required protection.
-2. Open the **Table**. Follow **Instructions** to drag the equipment from your **Backpack** into place. Once both hoses are connected, click the faucet lever. Check that the hoses and condenser jacket turn blue, and leave the cooling water running during each trial.
-3. Open **Notebook** and locate **Predictions**. Use the first suggested mixture, **0.02 mol H₂ + 0.01 mol O₂**, for Trial 1. Predict how much water will form and how much of each gas will remain. Record your prediction in the Notebook or in the table below.
-4. Close the Notebook and Instructions panels. Click either docked cartridge to open its knob. Use the **left arrow** to decrease or the **right arrow** to increase that gas by **0.01 mol**. Each cartridge ranges from **0.00 to 0.10 mol**. Set both amounts by hand and close the knob panel. Use **Add custom trial** in the Notebook to record another mixture. Enter the starting gas amounts yourself.
-5. With cooling water circulating, click the **virtual chamber** to open its close-up. Drag **Matches** from the **Backpack** onto the glass inside that window and release. The cartridge amounts reset to zero after the trial. Use **Continue to results** if it appears. Select **Replay molecules** to see one representative reaction group, then click the **beaker** on the table to watch water collect.
-6. Use the trial’s numerical results to record the amounts of water formed and each gas left over in the Notebook’s **Observations** table. To find the amount of each gas that reacted, subtract the amount left over from its starting amount. Use **Notes** below the table to describe what you saw in the collection view.
-7. For Trial 2, use the second suggested mixture, **0.04 mol H₂ + 0.01 mol O₂**. Predict the outcome, set both amounts with the cartridge knobs, then repeat the match drag and record the results. Try a custom mixture with the knobs if time allows.
-8. Use **Reset experiment** to empty the apparatus and return both gas amounts to zero while keeping the setup and Notebook entries. Turn the faucet back on before the next trial. After the final trial, use both **Reset experiment** and **Clear table layout**, then select **Finish experiment** to save the Notebook automatically. Follow the **Cleanup** checklist to rinse and rack the wet items and return the cartridges, dry equipment, and safety gear. Then open **Experiment** and select **End experiment**.
+2. Open the **Table**. Follow **Instructions** to dock the cartridges and set up the stand, clamp, and condenser. Fit the straight connector onto the faucet, attach both hoses, and place the beaker under the condenser outlet. Open the faucet and confirm that the hoses and condenser jacket turn blue.
+3. Open **Notebook** and locate **Predictions**. Trial 1 starts with **0.02 mol H₂ + 0.01 mol O₂**. Predict how much water will form and how much of each gas will remain. Record your prediction in the Notebook or on this worksheet.
+4. Close the Notebook and Instructions. Click each docked cartridge and set its starting amount by hand. The **left arrow** decreases it by **0.01 mol**, and the **right arrow** increases it by **0.01 mol**. Each cartridge ranges from **0.00 to 0.10 mol**. Close the cartridge panel when finished.
+5. With cooling water circulating, open the **virtual chamber** close-up. Drag **Matches** from the **Backpack** onto the glass in that window. Select **Continue to results** if it appears. Both cartridge displays return to **0.00 mol** after the trial.
+6. Inspect the **virtual chamber**, **condenser**, and **beaker** to see what changed. Use **Molecule view** in each close-up to observe the symbols. Enter the results in the Notebook’s **Observations** table. To find how much of each gas reacted, subtract the amount left over from its starting amount. Use **Notes** below the tables to describe what you saw.
+7. Use **Reset experiment** to empty the apparatus between trials. Turn the faucet back on, then set the knobs for Trial 2, **0.04 mol H₂ + 0.01 mol O₂**. Predict the outcome, run the trial, and record the results.
+8. To record another mixture, click **Add custom trial** below the Notebook tables and above **Notes**. A blank row appears in both **Predictions** and **Observations**. Enter the starting H₂ and O₂ amounts in **mol** and write your prediction. Use the cartridge knobs separately to set up the virtual reaction. You can edit the custom row while the Notebook is active and record only the trials you choose.
+9. After your final trial, select **Reset experiment** and **Clear table layout**, then select **Finish experiment**. This saves your Notebook automatically and starts **Cleanup**.
+
+### Cleanup
+
+1. Click the **sink** on the Table and turn on the faucet. Drag either the beaker or the Liebig condenser from the Backpack into the basin under the running water. Drag the rinsed item directly from the sink to the drying rack, then repeat for the other item.
+2. Drag **both flexible hoses** and the **straight connector** from the Backpack directly onto the drying rack. You can rack them in any order. Turn off the faucet and leave the wet equipment on the rack to air-dry.
+3. In **Cleanup instructions**, drag the **hydrogen** and **oxygen** cartridges into their matching return slots.
+4. Close the Table and open **Equipment**. Return the matches, ring stand, and utility clamp to their matching equipment cards.
+5. Remove your goggles, gloves, and earplugs using the lab controls. Open **Safety** and return them and the fire extinguisher to their matching slots. If you took an apron, remove and return it too.
+6. Check the **Cleanup checklist** in Instructions. Once all items are racked or returned, open **Experiment** and select **End experiment**. You can review the saved **Predictions**, **Observations**, and **Notes** in the main Notebook.
 
 ### Predictions
 
-| Trial | Starting amounts | Predicted H₂O formed (mol) | Predicted H₂ and O₂ remaining (mol) |
+| Trial | Starting H₂ (mol) | Starting O₂ (mol) | Your prediction for water formed and gases left over |
 | --- | --- | --- | --- |
-| 1 | 0.02 mol H₂ + 0.01 mol O₂ | | |
-| 2 | 0.04 mol H₂ + 0.01 mol O₂ | | |
+| 1 | 0.02 | 0.01 | |
+| 2 | 0.04 | 0.01 | |
+| Custom (optional) | | | |
 
 ### Observations
 
@@ -51,8 +62,11 @@ The coefficients show the ratio of molecules **consumed and produced**. The symb
 | --- | --- | --- | --- | --- | --- |
 | 1 | | | | | |
 | 2 | | | | | |
+| Custom (optional) | | | | | |
 
-**What did you see in the collection view? What change of state does the droplet represent?**
+### Notes
+
+What changed in the chamber, condenser, and beaker? What change of state do the droplets represent?
 
 ____________________________________________________________________
 

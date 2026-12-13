@@ -380,6 +380,8 @@ This journal records the project from initial idea through rehearsal. Use dated 
 
 - Varied condenser replay spacing with shuffled short, medium, and long gaps.
 
+- Matched the student worksheet to manual custom Notebook rows, the full cleanup sequence, and the read-only saved Notebook.
+
 ## Entry template
 
 Copy this section for each planning session, trial, or rehearsal.
