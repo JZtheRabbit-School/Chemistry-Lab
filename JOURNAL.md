@@ -408,3 +408,7 @@ Copy this section for each planning session, trial, or rehearsal.
 - **Decisions and rationale** —
 - **Safety notes and open questions** —
 - **Next steps** —
+
+## 2026-12-15
+
+- Added a separate GitHub Pages path for the class presentation demo, with skip controls, a restart button, and its own browser storage.

@@ -1,0 +1,17 @@
+#presentation-controls {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#presentation-controls button { font-size: .85rem; }
+#lab :is(#equipment, #activity) { top: max(48px, 5%); }
+@media (max-width: 650px) {
+  #presentation-controls { top: 49px; }
+  #lab :is(#equipment, #activity) { top: 92px; }
+}
